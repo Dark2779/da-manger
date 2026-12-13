@@ -145,6 +145,6 @@
             android:layout_gravity="center_horizontal"
             android:textColor="?android:attr/textColorSecondary"
             android:textSize="12sp"
-            android:text="@string/about_tap_for_license" />
+            android:text="@string/da_about_license_note" />
     </LinearLayout>
 </ScrollView>

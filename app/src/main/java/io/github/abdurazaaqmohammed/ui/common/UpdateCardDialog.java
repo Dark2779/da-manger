@@ -43,13 +43,10 @@ import io.github.abdurazaaqmohammed.util.misc.UpdateUtil;
  */
 public final class UpdateCardDialog {
 
-    /** Alpha of the rainbow wash: visible as a tint, never in the way of the text. */
-    private static final int RAINBOW_ALPHA = 42;
-
     private UpdateCardDialog() {
     }
 
-    public static void show(final AppCompatActivity activity, final String version,
+    public static void show(final AppCompatActivity activity, final String version, final int versionCode,
                             final String apkUrl, final String fileName, final String sha256) {
         boolean night = (activity.getResources().getConfiguration().uiMode
                 & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
@@ -70,36 +67,22 @@ public final class UpdateCardDialog {
         FrameLayout root = new FrameLayout(activity);
         root.setBackgroundColor(Color.TRANSPARENT);
 
-        FrameLayout card = new FrameLayout(activity);
-        GradientDrawable cardBg = new GradientDrawable();
-        cardBg.setColor(surfaceColor);
-        cardBg.setCornerRadius(dp(density, 22));
-        cardBg.setStroke(Math.max(1, dp(density, 1)), strokeColor);
-        card.setBackground(cardBg);
-        card.setElevation(dp(density, 10));
-        card.setClipToOutline(true);
-
-        // The soft rainbow from the approved artwork, kept low enough that the
-        // logo, the word and the numbers stay legible on top of it.
-        View rainbow = new View(activity);
-        rainbow.setBackground(new GradientDrawable(
-                GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{
-                        withAlpha(0xFFFF3B30, RAINBOW_ALPHA),
-                        withAlpha(0xFFFF9500, RAINBOW_ALPHA),
-                        withAlpha(0xFFFFD60A, RAINBOW_ALPHA),
-                        withAlpha(0xFF34C759, RAINBOW_ALPHA),
-                        withAlpha(0xFF32ADE6, RAINBOW_ALPHA),
-                        withAlpha(0xFF5E5CE6, RAINBOW_ALPHA),
-                        withAlpha(0xFFAF52DE, RAINBOW_ALPHA)
-                }));
-        card.addView(rainbow, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-
         LinearLayout box = new LinearLayout(activity);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER_HORIZONTAL);
         box.setPadding(dp(density, 16), dp(density, 16), dp(density, 16), dp(density, 16));
+        // One drawable, no child view: the soft rainbow from the approved artwork is
+        // blended into the translucent surface, so the card measures to its content.
+        // (A MATCH_PARENT child inside a WRAP_CONTENT FrameLayout made the card
+        // stretch to the whole dialog height on the device.)
+        GradientDrawable cardBg = new GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT,
+                blendStops(night ? 0x1B1D23 : 0xF7F8FB));
+        cardBg.setCornerRadius(dp(density, 22));
+        cardBg.setStroke(Math.max(1, dp(density, 1)), strokeColor);
+        box.setBackground(cardBg);
+        box.setElevation(dp(density, 8));
+
 
         ImageView logo = new ImageView(activity);
         logo.setImageResource(R.mipmap.ic_launcher);
@@ -167,9 +150,7 @@ public final class UpdateCardDialog {
         actionParams.topMargin = dp(density, 8);
         box.addView(action, actionParams);
 
-        card.addView(box, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        root.addView(card, new FrameLayout.LayoutParams(
+        root.addView(box, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         dialog.setContentView(root);
 
@@ -185,7 +166,13 @@ public final class UpdateCardDialog {
             window.setAttributes(lp);
         }
         dialog.setCanceledOnTouchOutside(true);
-        dialog.setOnDismissListener(d -> UpdateUtil.cardShowing = false);
+        dialog.setOnDismissListener(d -> {
+            UpdateUtil.cardShowing = false;
+            // Remember what was offered only once it actually reached the screen,
+            // so a card that never appeared cannot silence the next launch.
+            PreferenceManager.getDefaultSharedPreferences(activity).edit()
+                    .putInt(UpdateUtil.PREF_LAST_NOTIFIED_CODE, versionCode).apply();
+        });
         dialog.show();
 
         final Handler handler = new Handler(Looper.getMainLooper());
@@ -322,8 +309,24 @@ public final class UpdateCardDialog {
         action.setOnClickListener(v -> retry.run());
     }
 
-    private static int withAlpha(int color, int alpha) {
-        return Color.argb(alpha, Color.red(color), Color.green(color), Color.blue(color));
+    private static final int[] RAINBOW = {
+            0xFFFF3B30, 0xFFFF9500, 0xFFFFD60A, 0xFF34C759, 0xFF32ADE6, 0xFF5E5CE6, 0xFFAF52DE
+    };
+
+    /** The rainbow washed into the surface colour, so the text stays readable. */
+    private static int[] blendStops(int surfaceRgb) {
+        int[] out = new int[RAINBOW.length];
+        for (int i = 0; i < RAINBOW.length; i++) {
+            out[i] = blend(surfaceRgb, RAINBOW[i], 0.17f);
+        }
+        return out;
+    }
+
+    private static int blend(int base, int over, float ratio) {
+        int r = (int) (Color.red(base) * (1 - ratio) + Color.red(over) * ratio);
+        int g = (int) (Color.green(base) * (1 - ratio) + Color.green(over) * ratio);
+        int b = (int) (Color.blue(base) * (1 - ratio) + Color.blue(over) * ratio);
+        return Color.argb(0xE6, r, g, b);
     }
 
     private static int accentColor(AppCompatActivity activity) {

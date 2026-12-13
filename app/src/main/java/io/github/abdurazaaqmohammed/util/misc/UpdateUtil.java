@@ -3,11 +3,13 @@ package io.github.abdurazaaqmohammed.util.misc;
 import static android.content.Context.DOWNLOAD_SERVICE;
 
 import android.app.DownloadManager;
+import android.content.Context;
 import android.content.DialogInterface;
-import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageInfo;
 import android.content.res.Resources;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
@@ -28,156 +30,122 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
-import org.json.JSONArray;
 import org.json.JSONObject;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.codehasan.colorpicker.extensions.Extensions;
-import io.noties.markwon.Markwon;
 
+/**
+ * App update check against the DA Manger update manifest, which lives next to
+ * the APKs on the project's own storage:
+ *
+ * <pre>
+ * {
+ *   "version": "1.1.5",
+ *   "versionCode": 15,
+ *   "apk": "https://.../DA-Manger-1.1.5.apk",
+ *   "sha256": "...",
+ *   "changelog": "…",
+ *   "published": "2026-12-13"
+ * }
+ * </pre>
+ *
+ * The download itself still goes through DownloadManager, and UpdateController
+ * hands the finished file to the installer. A failed or offline check is silent
+ * unless the user asked for it, and nothing here blocks the UI.
+ */
 public class UpdateUtil {
 
     public static final String PREF_LAST_VER_CHECKED = "lastVerChecked";
     public static final String PREF_DOWNLOAD_ID = "downloadId";
+
+    public static final String UPDATE_MANIFEST_URL =
+            "https://lywkdnkmsbsiqfcbwotd.supabase.co/storage/v1/object/public/app-updates/damanger-fork/update.json";
+
+    private static final int CONNECT_TIMEOUT_MS = 8000;
+    private static final int READ_TIMEOUT_MS = 8000;
     private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
-
-    /** Tag that names an app version: "1.0.9" or "v1.0.9". */
-    private static final Pattern VERSION_TAG =
-            Pattern.compile("^v?(\\d+(?:\\.\\d+)*)$");
-
-    /** The app's own APK asset, e.g. MP-Manager.1.0.9.apk. */
-    private static final String APP_APK_PREFIX = "mp-manager.";
-
-    /** An MP-Manager release: newest first, tag, APK asset and changelog. */
-    private static final class AppRelease {
-        String version;
-        String apkName;
-        String apkUrl;
-        String changelog;
-    }
 
     public static void checkForUpdates(boolean toast, AppCompatActivity context) {
         Resources rss = context.getResources();
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
         String lastVerChecked = prefs.getString(PREF_LAST_VER_CHECKED, null);
         AppExecutors.io().execute(() -> {
+            JSONObject manifest;
             try {
-                String json = read(getHttpURLConnection());
-                String currentVer;
-                try {
-                    currentVer = (context).getPackageManager().getPackageInfo((context).getPackageName(), 0).versionName;
-                } catch (Exception e) {
-                    currentVer = null;
-                }
-                AppRelease release = latestAppRelease(json);
-                if (release == null) {
-                    if (toast) Extensions.showMessage(context, R.string.no_update_found);
-                    return;
-                }
-                char[] curr = TextUtils.isEmpty(currentVer) ? new char[] { '1', '0', '9' }
-                        : currentVer.replace(".", "").toCharArray();
-                char[] latest = release.version.replace(".", "").toCharArray();
-                boolean newVer = false;
-                int maxLength = Math.max(curr.length, latest.length);
-                for (int i = 0; i < maxLength; i++) {
-                    char currChar = i < curr.length ? curr[i] : '0';
-                    char latestChar = i < latest.length ? latest[i] : '0';
-
-                    if (latestChar > currChar) {
-                        newVer = true;
-                        break;
-                    } else if (latestChar < currChar) {
-                        break;
-                    }
-                }
-                if (!newVer) {
-                    if (toast) Extensions.showMessage(context, R.string.no_update_found);
-                    return;
-                }
-                if (!toast && !TextUtils.isEmpty(lastVerChecked) && lastVerChecked.equals(release.version)) {
-                    return;
-                }
-                String filename = release.apkName;
-                String link = release.apkUrl;
-                Markwon markwon = Markwon.create(context);
-
-                DisplayMetrics dm = rss.getDisplayMetrics();
-                MaterialTextView tv = new MaterialTextView(context);
-                tv.setMaxHeight(dm.heightPixels / 2);
-                markwon.setMarkdown(tv, release.changelog);
-                int p = (int) (16 * dm.density + 0.5f);
-                tv.setPadding(p, p, p, p);
-
-                MAIN_HANDLER.post(() -> {
-                    AlertDialog alertDialog = new MaterialAlertDialogBuilder(context)
-                            .setTitle(rss.getString(R.string.new_ver, release.version)).setView(tv)
-                            .setPositiveButton(rss.getString(R.string.download), (dialog, which) -> {
-                                DownloadManager.Request request = new DownloadManager.Request(
-                                        Uri.parse(link))
-                                        .setTitle(filename).setDescription(filename)
-                                        .setMimeType("application/vnd.android.package-archive")
-                                        .setDestinationInExternalPublicDir(
-                                                Environment.DIRECTORY_DOWNLOADS, filename)
-                                        .setNotificationVisibility(
-                                                DownloadManager.Request.VISIBILITY_VISIBLE
-                                                        | DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-                                long downloadId = ((DownloadManager) context.getSystemService(DOWNLOAD_SERVICE)).enqueue(request);
-                                                prefs.edit().putLong(PREF_DOWNLOAD_ID, downloadId).apply();
-                                            })
-                                    .setNegativeButton("Go to GitHub Release", (dialog, which) -> context
-                                            .startActivity(new Intent(Intent.ACTION_VIEW).setData(Uri.parse(
-                                                    "https://github.com/AbdurazaaqMohammed/MP-Manager/releases/tag/" + release.version))))
-                                    .setNeutralButton(rss.getString(android.R.string.cancel), null).create();
-                    alertDialog.setOnDismissListener(dialog -> prefs.edit()
-                            .putString(PREF_LAST_VER_CHECKED, release.version).apply());
-                    alertDialog.show();
-                    DialogUtil.keepButtonsHorizontal(alertDialog);
-                    alertDialog.getButton(DialogInterface.BUTTON_POSITIVE).setOnLongClickListener(v -> {
-                        Extensions.showMessage(context, link);
-                        return false;
-                    });
-                });
+                manifest = new JSONObject(read(getHttpURLConnection()));
             } catch (Exception e) {
-                if (toast) Extensions.showMessage(context, R.string.failed_to_check_for_update);
+                // Offline or the manifest is unreachable: stay quiet unless the user asked.
+                if (toast) MAIN_HANDLER.post(() -> Extensions.showMessage(context, R.string.failed_to_check_for_update));
+                return;
             }
+
+            int latestCode = manifest.optInt("versionCode", 0);
+            String version = manifest.optString("version", "").trim();
+            String apkUrl = manifest.optString("apk", "").trim();
+            String changelog = manifest.optString("changelog", "");
+
+            if (latestCode <= 0 || apkUrl.isEmpty() || version.isEmpty()) {
+                if (toast) MAIN_HANDLER.post(() -> Extensions.showMessage(context, R.string.no_update_found));
+                return;
+            }
+            if (latestCode <= installedVersionCode(context)) {
+                if (toast) MAIN_HANDLER.post(() -> Extensions.showMessage(context, R.string.no_update_found));
+                return;
+            }
+            if (!toast && version.equals(lastVerChecked)) return;
+
+            String filename = "DA-Manger-" + version + ".apk";
+            DisplayMetrics dm = rss.getDisplayMetrics();
+            MaterialTextView tv = new MaterialTextView(context);
+            tv.setMaxHeight(dm.heightPixels / 2);
+            tv.setText(TextUtils.isEmpty(changelog) ? rss.getString(R.string.new_ver, version) : changelog);
+            int p = (int) (16 * dm.density + 0.5f);
+            tv.setPadding(p, p, p, p);
+            tv.setTextIsSelectable(true);
+
+            MAIN_HANDLER.post(() -> {
+                AlertDialog alertDialog = new MaterialAlertDialogBuilder(context)
+                        .setTitle(rss.getString(R.string.da_update_title, version))
+                        .setView(tv)
+                        .setPositiveButton(rss.getString(R.string.da_update_install), (dialog, which) -> {
+                            DownloadManager.Request request = new DownloadManager.Request(Uri.parse(apkUrl))
+                                    .setTitle(filename).setDescription(filename)
+                                    .setMimeType("application/vnd.android.package-archive")
+                                    .setDestinationInExternalPublicDir(
+                                            Environment.DIRECTORY_DOWNLOADS, filename)
+                                    .setNotificationVisibility(
+                                            DownloadManager.Request.VISIBILITY_VISIBLE
+                                                    | DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                            long downloadId = ((DownloadManager) context.getSystemService(DOWNLOAD_SERVICE)).enqueue(request);
+                            prefs.edit().putLong(PREF_DOWNLOAD_ID, downloadId).apply();
+                        })
+                        .setNegativeButton(rss.getString(android.R.string.cancel), null).create();
+                alertDialog.setOnDismissListener(dialog -> prefs.edit()
+                        .putString(PREF_LAST_VER_CHECKED, version).apply());
+                alertDialog.show();
+                DialogUtil.keepButtonsHorizontal(alertDialog);
+                alertDialog.getButton(DialogInterface.BUTTON_POSITIVE).setOnLongClickListener(v -> {
+                    Extensions.showMessage(context, apkUrl);
+                    return false;
+                });
+            });
         });
     }
 
-    /**
-     * Newest release that is actually the app: a version tag plus an
-     * MP-Manager.*.apk asset. The repo also hosts distribution releases
-     * (tool-packs, native-tools) that share this API but are not app
-     * updates, so they must not be offered as one.
-     */
-    private static AppRelease latestAppRelease(String json) throws Exception {
-        JSONArray releases = new JSONArray(json);
-        for (int i = 0; i < releases.length(); i++) {
-            JSONObject release = releases.optJSONObject(i);
-            if (release == null) continue;
-            String tag = release.optString("tag_name", "").trim();
-            Matcher tagMatcher = VERSION_TAG.matcher(tag);
-            if (!tagMatcher.find()) continue;
-            JSONArray assets = release.optJSONArray("assets");
-            if (assets == null) continue;
-            for (int j = 0; j < assets.length(); j++) {
-                JSONObject asset = assets.optJSONObject(j);
-                if (asset == null) continue;
-                String name = asset.optString("name", "");
-                String url = asset.optString("browser_download_url", "");
-                if (!name.toLowerCase().startsWith(APP_APK_PREFIX) || url.isEmpty()) continue;
-                AppRelease out = new AppRelease();
-                out.version = tagMatcher.group(1);
-                out.apkName = name;
-                out.apkUrl = url;
-                out.changelog = release.optString("body", "");
-                return out;
+    /** versionCode of the running app, 0 when it cannot be read. */
+    private static int installedVersionCode(Context context) {
+        try {
+            PackageInfo info = context.getPackageManager().getPackageInfo(context.getPackageName(), 0);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                return (int) info.getLongVersionCode();
             }
+            return info.versionCode;
+        } catch (Exception e) {
+            return 0;
         }
-        return null;
     }
 
     private static String read(HttpURLConnection conn) throws IOException {
@@ -188,16 +156,20 @@ public class UpdateUtil {
             String line;
             while ((line = reader.readLine()) != null) sb.append(line);
             return sb.toString();
+        } finally {
+            conn.disconnect();
         }
     }
 
     @NonNull
     private static HttpURLConnection getHttpURLConnection() throws IOException {
-        HttpURLConnection conn = (HttpURLConnection) new URL("https://api.github.com/repos/AbdurazaaqMohammed/MP-Manager/releases").openConnection();
+        HttpURLConnection conn = (HttpURLConnection) new URL(UPDATE_MANIFEST_URL).openConnection();
         conn.setRequestMethod("GET");
+        conn.setConnectTimeout(CONNECT_TIMEOUT_MS);
+        conn.setReadTimeout(READ_TIMEOUT_MS);
         conn.setRequestProperty("User-Agent",
                 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36 Edg/128.0.0.0");
-        conn.setRequestProperty("Accept", "application/vnd.github+json");
+        conn.setRequestProperty("Accept", "application/json");
         return conn;
     }
 }

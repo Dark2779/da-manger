@@ -52,8 +52,13 @@ public final class UpdateCardDialog {
                 & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
 
         final int textColor = night ? 0xFFF5F5F7 : 0xFF141418;
-        final int shadowColor = night ? 0xCC000000 : 0xCCFFFFFF;
-        final int dimColor = night ? 0xFFB9B9C0 : 0xFF5A5A63;
+        final int shadowColor = night ? 0x66000000 : 0x33FFFFFF;
+        final int dimColor = night ? 0xFFC9C9D0 : 0xFF4E4E57;
+        // A readable surface: soft translucent fill that follows the theme plus a
+        // hairline stroke, so the logo and the text stay legible over whatever is
+        // behind the card without turning into an opaque block.
+        final int surfaceColor = night ? 0xE61B1D23 : 0xEAF7F8FB;
+        final int strokeColor = night ? 0x33FFFFFF : 0x1F000000;
 
         final float density = activity.getResources().getDisplayMetrics().density;
         final Dialog dialog = new Dialog(activity);
@@ -65,7 +70,13 @@ public final class UpdateCardDialog {
         LinearLayout box = new LinearLayout(activity);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER_HORIZONTAL);
-        box.setPadding(dp(density, 10), dp(density, 6), dp(density, 10), dp(density, 6));
+        box.setPadding(dp(density, 16), dp(density, 16), dp(density, 16), dp(density, 16));
+        GradientDrawable cardBg = new GradientDrawable();
+        cardBg.setColor(surfaceColor);
+        cardBg.setCornerRadius(dp(density, 22));
+        cardBg.setStroke(Math.max(1, dp(density, 1)), strokeColor);
+        box.setBackground(cardBg);
+        box.setElevation(dp(density, 10));
 
         ImageView logo = new ImageView(activity);
         logo.setImageResource(R.mipmap.ic_launcher);
@@ -77,7 +88,7 @@ public final class UpdateCardDialog {
         label.setTextColor(textColor);
         label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19);
         label.setTypeface(Typeface.DEFAULT_BOLD);
-        label.setShadowLayer(6f, 0f, 1f, shadowColor);
+        label.setShadowLayer(2f, 0f, 1f, shadowColor);
         label.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -99,7 +110,7 @@ public final class UpdateCardDialog {
         final TextView percent = new TextView(activity);
         percent.setTextColor(textColor);
         percent.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        percent.setShadowLayer(5f, 0f, 1f, shadowColor);
+        percent.setShadowLayer(2f, 0f, 1f, shadowColor);
         percent.setGravity(Gravity.CENTER);
         percent.setText(activity.getString(R.string.da_update_percent, 0));
         LinearLayout.LayoutParams percentParams = new LinearLayout.LayoutParams(
@@ -110,7 +121,7 @@ public final class UpdateCardDialog {
         final TextView message = new TextView(activity);
         message.setTextColor(dimColor);
         message.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        message.setShadowLayer(5f, 0f, 1f, shadowColor);
+        message.setShadowLayer(2f, 0f, 1f, shadowColor);
         message.setGravity(Gravity.CENTER);
         message.setVisibility(View.GONE);
         LinearLayout.LayoutParams messageParams = new LinearLayout.LayoutParams(
@@ -143,9 +154,9 @@ public final class UpdateCardDialog {
             window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
             WindowManager.LayoutParams lp = new WindowManager.LayoutParams();
             lp.copyFrom(window.getAttributes());
-            lp.width = dp(density, 220);
+            lp.width = dp(density, 232);
             lp.height = WindowManager.LayoutParams.WRAP_CONTENT;
-            lp.dimAmount = 0.25f;
+            lp.dimAmount = 0.45f;
             window.setAttributes(lp);
         }
         dialog.setCanceledOnTouchOutside(true);

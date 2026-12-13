@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- DA Manger in-app updater strings (Arabic). -->
+<resources>
+    <string name="da_update_title">تحديث متوفر %1$s</string>
+    <string name="da_update_install">تحديث</string>
+</resources>

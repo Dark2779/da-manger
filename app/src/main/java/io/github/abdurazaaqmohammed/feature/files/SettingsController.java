@@ -477,8 +477,11 @@ public class SettingsController {
         CompoundButton updateSwitch = settingsDialog.findViewById(R.id.checkUpdatesToggle);
         boolean checkForUpdates = isCheckForUpdates();
         updateSwitch.setChecked(checkForUpdates);
-        updateSwitch.setOnCheckedChangeListener((buttonView, isChecked) ->
-                setCheckForUpdates(isChecked));
+        applyUpdateToggleText(updateSwitch, checkForUpdates);
+        updateSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            setCheckForUpdates(isChecked);
+            applyUpdateToggleText(updateSwitch, isChecked);
+        });
         // Always available: the user can ask for a check even when the automatic
         // one is on, which is also the quickest way to tell whether an update
         // exists when the launch check came back empty.
@@ -2154,6 +2157,16 @@ public class SettingsController {
                 .putBoolean("logEnabled", enabled).apply();
     }
 
+    /** The toggle carries a plain Arabic line when automatic checking is off. */
+    private void applyUpdateToggleText(CompoundButton toggle, boolean enabled) {
+        if (toggle == null) return;
+        String label = activity.getString(R.string.check_for_updates);
+        if (!enabled) {
+            label = label + "\n" + activity.getString(R.string.da_update_auto_off_note);
+        }
+        toggle.setText(label);
+    }
+
     private boolean isCheckForUpdates() {
         if (host != null) return host.isCheckForUpdates();
         return PreferenceManager.getDefaultSharedPreferences(activity)
@@ -2433,4 +2446,4 @@ public class SettingsController {
             });
         });
     }
-                                                }
+            }

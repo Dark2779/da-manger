@@ -1,8 +1,8 @@
 {
   "version": "1.0.1",
-  "versionCode": 29,
+  "versionCode": 30,
   "apk": "https://raw.githubusercontent.com/Dark2779/da-manger/apk-bridge/DA-Manger.apk",
-  "sha256": "bddf3b35e07844bb157132fa20b26de2ff48a249eb709eb59005dbced63c4999",
-  "changelog": "نسخة 1.0.1 — شاشة «حول» جديدة: أزرار واتساب وتيليجرام بدل قائمة المشاريع المفتوحة المصدر وزر GitHub، مع سطر حقوق GPL وMP Manager.",
-  "published": "2026-12-14T00:09:00+02:00"
+  "sha256": "257712051a64098f625f2378da3633819a21dd93125e9e3b5b8cbb4472384c14",
+  "changelog": "نسخة 1.0.1 — شاشة «حول» محدثة: زر التبرع أُزيل، والأزرار صارت واتساب وتيليجرام ومناقشة تيليجرام بأيقونات وأسماء الخدمة فقط.",
+  "published": "2026-12-14T00:44:00+02:00"
 }

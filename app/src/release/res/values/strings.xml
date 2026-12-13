@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Release-build overrides for the DA Manger rebrand. Everything else comes from main. -->
+<resources>
+    <string name="app_name" translatable="false">DA Manger</string>
+    <string name="about_description">DA Manger is a dual pane file manager for Android with a focus on APKs. It is built on MP Manager by Abdurazaaq Mohammed, used under the GNU GPL v3. Full source: github.com/AbdurazaaqMohammed/MP-Manager</string>
+</resources>

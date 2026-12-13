@@ -48,6 +48,14 @@ public class UpdateUtil {
     public static final String PREF_LAST_VER_CHECKED = "lastVerChecked";
     public static final String PREF_DOWNLOAD_ID = "downloadId";
     public static final String PREF_PENDING_DOWNLOAD_ID = "pendingUpdateDownloadId";
+    /** versionCode the user has already been told about; names are not used because
+     *  every DA Manger build is versionName 1.0.0 and comparing names silenced the
+     *  automatic check for good after the first prompt. */
+    public static final String PREF_LAST_NOTIFIED_CODE = "lastNotifiedVersionCode";
+
+    /** One check at a time, and never a second card on top of a card. */
+    private static volatile boolean checkInFlight = false;
+    public static volatile boolean cardShowing = false;
 
     public static final String UPDATE_MANIFEST_URL =
             "https://lywkdnkmsbsiqfcbwotd.supabase.co/storage/v1/object/public/app-updates/damanger-fork/update.json";
@@ -74,9 +82,21 @@ public class UpdateUtil {
     }
 
     public static void checkForUpdates(boolean toast, AppCompatActivity context) {
+        if (checkInFlight) return;
+        checkInFlight = true;
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-        String lastVerChecked = prefs.getString(PREF_LAST_VER_CHECKED, null);
+        int lastNotifiedCode = prefs.getInt(PREF_LAST_NOTIFIED_CODE, 0);
         AppExecutors.io().execute(() -> {
+            try {
+                runCheck(toast, context, lastNotifiedCode);
+            } finally {
+                checkInFlight = false;
+            }
+        });
+    }
+
+    private static void runCheck(boolean toast, AppCompatActivity context, int lastNotifiedCode) {
+        {
             if (!hasNetwork(context)) {
                 Log.w(TAG, "check skipped: no active network");
                 if (toast) MAIN_HANDLER.post(() -> Extensions.showMessage(context, R.string.da_update_err_no_network));
@@ -117,13 +137,23 @@ public class UpdateUtil {
                 if (toast) MAIN_HANDLER.post(() -> Extensions.showMessage(context, R.string.no_update_found));
                 return;
             }
-            if (!toast && version.equals(lastVerChecked)) return;
+            if (!toast && (cardShowing || latestCode == lastNotifiedCode)) {
+                Log.i(TAG, "update " + latestCode + " already offered; not prompting again");
+                return;
+            }
 
             String filename = "DA-Manger-" + version + ".apk";
             Log.i(TAG, "update found: " + version + " (" + latestCode + ")");
-            MAIN_HANDLER.post(() -> io.github.abdurazaaqmohammed.ui.common.UpdateCardDialog
-                    .show(context, version, apkUrl, filename, sha256));
-        });
+            final int code = latestCode;
+            MAIN_HANDLER.post(() -> {
+                if (cardShowing) return;
+                cardShowing = true;
+                PreferenceManager.getDefaultSharedPreferences(context).edit()
+                        .putInt(PREF_LAST_NOTIFIED_CODE, code).apply();
+                io.github.abdurazaaqmohammed.ui.common.UpdateCardDialog
+                        .show(context, version, apkUrl, filename, sha256);
+            });
+        }
     }
 
     private static String failureMessage(Context context, Result result) {

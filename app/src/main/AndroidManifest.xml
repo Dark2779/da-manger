@@ -130,7 +130,7 @@
             android:name=".LauncherCrimson"
             android:targetActivity="io.github.abdurazaaqmohammed.ui.main.MainActivity"
             android:label="DA Manger"
-            android:icon="@mipmap/ic_launcher_crimson"
+            android:icon="@mipmap/ic_launcher"
             android:enabled="false"
             android:exported="true">
             <intent-filter>
@@ -142,7 +142,7 @@
             android:name=".LauncherEmerald"
             android:targetActivity="io.github.abdurazaaqmohammed.ui.main.MainActivity"
             android:label="DA Manger"
-            android:icon="@mipmap/ic_launcher_emerald"
+            android:icon="@mipmap/ic_launcher"
             android:enabled="false"
             android:exported="true">
             <intent-filter>
@@ -154,7 +154,7 @@
             android:name=".LauncherAmber"
             android:targetActivity="io.github.abdurazaaqmohammed.ui.main.MainActivity"
             android:label="DA Manger"
-            android:icon="@mipmap/ic_launcher_amber"
+            android:icon="@mipmap/ic_launcher"
             android:enabled="false"
             android:exported="true">
             <intent-filter>
@@ -166,7 +166,7 @@
             android:name=".LauncherViolet"
             android:targetActivity="io.github.abdurazaaqmohammed.ui.main.MainActivity"
             android:label="DA Manger"
-            android:icon="@mipmap/ic_launcher_violet"
+            android:icon="@mipmap/ic_launcher"
             android:enabled="false"
             android:exported="true">
             <intent-filter>
@@ -178,7 +178,7 @@
             android:name=".LauncherMono"
             android:targetActivity="io.github.abdurazaaqmohammed.ui.main.MainActivity"
             android:label="DA Manger"
-            android:icon="@mipmap/ic_launcher_mono"
+            android:icon="@mipmap/ic_launcher"
             android:enabled="false"
             android:exported="true">
             <intent-filter>

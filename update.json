@@ -1,8 +1,8 @@
 {
   "version": "1.0.1",
-  "versionCode": 28,
+  "versionCode": 29,
   "apk": "https://raw.githubusercontent.com/Dark2779/da-manger/apk-bridge/DA-Manger.apk",
-  "sha256": "687f213a47acf54aa908c086566735a2bb95e37576ff11a2acbb47c8bbb16ab0",
-  "changelog": "نسخة 1.0.1 — التحقق التلقائي من التحديثات أصبح مفعّلًا افتراضيًا، ومَن كان معطّلًا عنده يُفعّل له مرة واحدة تلقائيًا، مع سطر واضح في الإعدادات عندما يكون مغلقًا.",
-  "published": "2026-12-13T23:39:00+02:00"
+  "sha256": "bddf3b35e07844bb157132fa20b26de2ff48a249eb709eb59005dbced63c4999",
+  "changelog": "نسخة 1.0.1 — شاشة «حول» جديدة: أزرار واتساب وتيليجرام بدل قائمة المشاريع المفتوحة المصدر وزر GitHub، مع سطر حقوق GPL وMP Manager.",
+  "published": "2026-12-14T00:09:00+02:00"
 }

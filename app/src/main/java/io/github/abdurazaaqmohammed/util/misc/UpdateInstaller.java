@@ -139,7 +139,7 @@ public final class UpdateInstaller {
             int read;
             while ((read = in.read(buffer)) != -1) digest.update(buffer, 0, read);
             StringBuilder sb = new StringBuilder();
-            for (byte b : digest.digest()) sb.append(String.format("%02x", b));
+            for (byte b : digest.digest()) sb.append(String.format("%02x", b & 0xff));
             return sb.toString();
         } catch (Exception e) {
             return "";

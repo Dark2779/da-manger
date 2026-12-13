@@ -49,7 +49,9 @@ import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 public final class DrawablePreviewDialog {
 
     private static final int RENDER_PX = 768;
-    private static final String AUTHORITY = "io.github.abdurazaaqmohammed.MPManager.provider";
+    private static String authority(android.content.Context context) {
+        return io.github.abdurazaaqmohammed.feature.apk.InstallUtil.providerAuthority(context);
+    }
 
     private DrawablePreviewDialog() {
     }
@@ -386,7 +388,7 @@ public final class DrawablePreviewDialog {
                             throw new IllegalStateException("compress");
                         }
                     }
-                    Uri uri = FileProvider.getUriForFile(activity, AUTHORITY, png);
+                    Uri uri = FileProvider.getUriForFile(activity, authority(activity), png);
                     Intent send = new Intent(Intent.ACTION_SEND);
                     send.setType("image/png");
                     send.putExtra(Intent.EXTRA_STREAM, uri);

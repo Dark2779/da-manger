@@ -21,9 +21,11 @@
     <string name="da_update_err_empty">استجابة فارغة من الخادم</string>
     <string name="da_update_err_unknown">تعذّر التحقق من التحديث</string>
     <string name="da_update_auto_off_note">التحقق التلقائي متوقف — لن يظهر التحديث عند فتح التطبيق</string>
-    <string name="da_about_whatsapp">واتساب ‎+201100873278‎</string>
+    <string name="da_about_whatsapp">واتساب</string>
     <string name="da_about_whatsapp_number" translatable="false">201100873278</string>
-    <string name="da_about_telegram">تيليجرام ‎@S_V_O_R_T_E_X‎</string>
+    <string name="da_about_telegram">تيليجرام</string>
     <string name="da_about_telegram_user" translatable="false">S_V_O_R_T_E_X</string>
     <string name="da_about_license_note">DA Manger مشتق من MP Manager ومتاح بموجب رخصة GPL v3</string>
+    <string name="da_about_telegram_chat">مناقشة تليجرام</string>
+    <string name="da_about_telegram_chat_user" translatable="false">X_II_XS4</string>
 </resources>

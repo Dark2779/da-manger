@@ -1,0 +1,242 @@
+# DA Manger build: signs the full release APK with our own keystore.
+# Manual only. Leaves the upstream workflows (android.yml, ci.yml) untouched.
+name: DA Manger Rebrand and Build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  rebrand:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Remove every user-visible MP Manager mention
+        run: |
+          python3 - <<'PYEOF'
+          import base64, pathlib
+          root = pathlib.Path('app/src/main')
+
+          def rw(p, t):
+              p.write_text(t, encoding='utf-8')
+
+          uih = root / 'java/io/github/abdurazaaqmohammed/ui/main/UIHelper.java'
+          s = uih.read_text(encoding='utf-8')
+          old = ('        aboutView.findViewById(R.id.aboutGithub).setOnClickListener(v -> context.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/AbdurazaaqMohammed/MP-Manager"))));\n'
+                 "        // The original author's Telegram group and donation page are not part of this build.\n"
+                 '        aboutView.findViewById(R.id.aboutTg).setVisibility(View.GONE);\n'
+                 '        aboutView.findViewById(R.id.donate).setVisibility(View.GONE);\n')
+          new = '''        // Three contact rows: WhatsApp, Telegram, and the Telegram discussion group.
+                  // The labels carry the service name only, no number or username.
+                  View whatsapp = aboutView.findViewById(R.id.aboutWhatsapp);
+                  if (whatsapp != null) {
+                      whatsapp.setOnClickListener(v -> {
+                          try {
+                              context.startActivity(new Intent(Intent.ACTION_VIEW,
+                                      Uri.parse("https://wa.me/" + context.getString(R.string.da_about_whatsapp_number))));
+                          } catch (Exception ignored) {
+                          }
+                      });
+                  }
+                  View telegram = aboutView.findViewById(R.id.aboutTelegram);
+                  if (telegram != null) {
+                      telegram.setOnClickListener(v -> {
+                          String user = context.getString(R.string.da_about_telegram_user).trim();
+                          if (user.isEmpty()) return;
+                          try {
+                              context.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/" + user)));
+                          } catch (Exception ignored) {
+                          }
+                      });
+                  }
+                  View telegramChat = aboutView.findViewById(R.id.aboutTelegramChat);
+                  if (telegramChat != null) {
+                      telegramChat.setOnClickListener(v -> {
+                          String chat = context.getString(R.string.da_about_telegram_chat_user).trim();
+                          if (chat.isEmpty()) return;
+                          try {
+                              context.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/" + chat)));
+                          } catch (Exception ignored) {
+                          }
+                      });
+                  }
+          '''
+          assert old in s, 'UIHelper anchor missing'
+          rw(uih, s.replace(old, new, 1))
+
+          for p in (root / 'java').rglob('*.java'):
+              t = p.read_text(encoding='utf-8')
+              n = (t.replace('"MP Manager', '"DA Manger')
+                    .replace('"MP-Manager', '"DA Manger')
+                    .replace('"mpmanager"', '"damanger"'))
+              if n != t:
+                  rw(p, n)
+                  print('java:', p)
+
+          for p in (root / 'res').rglob('*.xml'):
+              t = p.read_text(encoding='utf-8')
+              n = t.replace('MP Manager', 'DA Manger').replace('MP-Manager', 'DA Manger')
+              if n != t:
+                  rw(p, n)
+
+          (root / 'res/layout/dialog_about.xml').write_bytes(base64.b64decode('PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz4KPFNjcm9sbFZpZXcgeG1sbnM6YW5kcm9pZD0iaHR0cDovL3NjaGVtYXMuYW5kcm9pZC5jb20vYXBrL3Jlcy9hbmRyb2lkIgogICAgeG1sbnM6YXBwPSJodHRwOi8vc2NoZW1hcy5hbmRyb2lkLmNvbS9hcGsvcmVzLWF1dG8iCiAgICBhbmRyb2lkOmxheW91dF93aWR0aD0ibWF0Y2hfcGFyZW50IgogICAgYW5kcm9pZDpsYXlvdXRfaGVpZ2h0PSJ3cmFwX2NvbnRlbnQiPgoKICAgIDxMaW5lYXJMYXlvdXQKICAgICAgICBhbmRyb2lkOmxheW91dF93aWR0aD0ibWF0Y2hfcGFyZW50IgogICAgICAgIGFuZHJvaWQ6bGF5b3V0X2hlaWdodD0id3JhcF9jb250ZW50IgogICAgICAgIGFuZHJvaWQ6b3JpZW50YXRpb249InZlcnRpY2FsIgogICAgICAgIGFuZHJvaWQ6cGFkZGluZ1N0YXJ0PSIyMGRwIgogICAgICAgIGFuZHJvaWQ6cGFkZGluZ1RvcD0iMjRkcCIKICAgICAgICBhbmRyb2lkOnBhZGRpbmdFbmQ9IjIwZHAiCiAgICAgICAgYW5kcm9pZDpwYWRkaW5nQm90dG9tPSIxNmRwIj4KCiAgICAgICAgPExpbmVhckxheW91dAogICAgICAgICAgICBhbmRyb2lkOmxheW91dF93aWR0aD0ibWF0Y2hfcGFyZW50IgogICAgICAgICAgICBhbmRyb2lkOmxheW91dF9oZWlnaHQ9IndyYXBfY29udGVudCIKICAgICAgICAgICAgYW5kcm9pZDpncmF2aXR5PSJjZW50ZXJfdmVydGljYWwiCiAgICAgICAgICAgIGFuZHJvaWQ6b3JpZW50YXRpb249Imhvcml6b250YWwiPgoKICAgICAgICAgICAgPEltYWdlVmlldwogICAgICAgICAgICAgICAgYW5kcm9pZDpsYXlvdXRfd2lkdGg9IjcyZHAiCiAgICAgICAgICAgICAgICBhbmRyb2lkOmxheW91dF9oZWlnaHQ9IjcyZHAiCiAgICAgICAgICAgICAgICBhbmRyb2lkOmNvbnRlbnREZXNjcmlwdGlvbj0iQHN0cmluZy9hcHBfbmFtZSIKICAgICAgICAgICAgICAgIGFuZHJvaWQ6c3JjPSJAbWlwbWFwL2ljX2xhdW5jaGVyIiAvPgoKICAgICAgICAgICAgPExpbmVhckxheW91dAogICAgICAgICAgICAgICAgYW5kcm9pZDpsYXlvdXRfd2lkdGg9IjBkcCIKICAgICAgICAgICAgICAgIGFuZHJvaWQ6bGF5b3V0X2hlaWdodD0id3JhcF9jb250ZW50IgogICAgICAgICAgICAgICAgYW5kcm9pZDpsYXlvdXRfbWFyZ2luU3RhcnQ9IjE2ZHAiCiAgICAgICAgICAgICAgICBhbmRyb2lkOmxheW91dF93ZWlnaHQ9IjEiCiAgICAgICAgICAgICAgICBhbmRyb2lkOm9yaWVudGF0aW9uPSJ2ZXJ0aWNhbCI+CgogICAgICAgICAgICAgICAgPFRleHRWaWV3CiAgICAgICAgICAgICAgICAgICAgYW5kcm9pZDpsYXlvdXRfd2lkdGg9IndyYXBfY29udGVudCIKICAgICAgICAgICAgICAgICAgICBhbmRyb2lkOmxheW91dF9oZWlnaHQ9IndyYXBfY29udGVudCIKICAgICAgICAgICAgICAgICAgICBhbmRyb2lkOnRleHQ9IkBzdHJpbmcvYXBwX25hbWUiCiAgICAgICAgICAgICAgICAgICAgYW5kcm9pZDp0ZXh0U2l6ZT0iMjhzcCIKICAgICAgICAgICAgICAgICAgICBhbmRyb2lkOnRleHRTdHlsZT0iYm9sZCIgLz4KCiAgICAgICAgICAgICAgICA8VGV4dFZpZXcKICAgICAgICAgICAgICAgICAgICBhbmRyb2lkOmlkPSJAK2lkL2Fib3V0VmVyc2lvbiIKICAgICAgICAgICAgICAgICAgICBhbmRyb2lkOmxheW91dF93aWR0aD0id3JhcF9jb250ZW50IgogICAgICAgICAgICAgICAgICAgIGFuZHJvaWQ6bGF5b3V0X2hlaWdodD0id3JhcF9jb250ZW50IgogICAgICAgICAgICAgICAgICAgIGFuZHJvaWQ6bGF5b3V0X21hcmdpblRvcD0iMmRwIgogICAgICAgICAgICAgICAgICAgIGFuZHJvaWQ6dGV4dENvbG9yPSI/YW5kcm9pZDphdHRyL3RleHRDb2xvclNlY29uZGFyeSIKICAgICAgICAgICAgICAgICAgICBhbmRyb2lkOnRleHRTaXplPSIxNHNwIiAvPgogICAgICAgICAgICA8L0xpbmVhckxheW91dD4KICAgICAgICA8L0xpbmVhckxheW91dD4KCiAgICAgICAgPFRleHRWaWV3CiAgICAgICAgICAgIGFuZHJvaWQ6bGF5b3V0X3dpZHRoPSJtYXRjaF9wYXJlbnQiCiAgICAgICAgICAgIGFuZHJvaWQ6bGF5b3V0X2hlaWdodD0id3JhcF9jb250ZW50IgogICAgICAgICAgICBhbmRyb2lkOmxheW91dF9tYXJnaW5Ub3A9IjIwZHAiCiAgICAgICAgICAgIGFuZHJvaWQ6bGluZVNwYWNpbmdNdWx0aXBsaWVyPSIxLjE1IgogICAgICAgICAgICBhbmRyb2lkOnRleHQ9IkBzdHJpbmcvYWJvdXRfZGVzY3JpcHRpb24iCiAgICAgICAgICAgIGFuZHJvaWQ6dGV4dFNpemU9IjE1c3AiIC8+CgogICAgICAgIDxjb20uZ29vZ2xlLmFuZHJvaWQubWF0ZXJpYWwuYnV0dG9uLk1hdGVyaWFsQnV0dG9uCiAgICAgICAgICAgIGFuZHJvaWQ6aWQ9IkAraWQvYWJvdXRXaGF0c2FwcCIKICAgICAgICAgICAgc3R5bGU9IkBzdHlsZS9XaWRnZXQuTWF0ZXJpYWwzLkJ1dHRvbi5PdXRsaW5lZEJ1dHRvbiIKICAgICAgICAgICAgYW5kcm9pZDpsYXlvdXRfd2lkdGg9Im1hdGNoX3BhcmVudCIKICAgICAgICAgICAgYW5kcm9pZDpsYXlvdXRfaGVpZ2h0PSJ3cmFwX2NvbnRlbnQiCiAgICAgICAgICAgIGFuZHJvaWQ6bGF5b3V0X21hcmdpblRvcD0iMTZkcCIKICAgICAgICAgICAgYXBwOmljb249IkBkcmF3YWJsZS93YSIKICAgICAgICAgICAgYXBwOmljb25HcmF2aXR5PSJ0ZXh0U3RhcnQiCiAgICAgICAgICAgIGFuZHJvaWQ6dGV4dD0iQHN0cmluZy9kYV9hYm91dF93aGF0c2FwcCIgLz4KCiAgICAgICAgPGNvbS5nb29nbGUuYW5kcm9pZC5tYXRlcmlhbC5idXR0b24uTWF0ZXJpYWxCdXR0b24KICAgICAgICAgICAgYW5kcm9pZDppZD0iQCtpZC9hYm91dFRlbGVncmFtIgogICAgICAgICAgICBzdHlsZT0iQHN0eWxlL1dpZGdldC5NYXRlcmlhbDMuQnV0dG9uLk91dGxpbmVkQnV0dG9uIgogICAgICAgICAgICBhbmRyb2lkOmxheW91dF93aWR0aD0ibWF0Y2hfcGFyZW50IgogICAgICAgICAgICBhbmRyb2lkOmxheW91dF9oZWlnaHQ9IndyYXBfY29udGVudCIKICAgICAgICAgICAgYXBwOmljb249IkBkcmF3YWJsZS90ZyIKICAgICAgICAgICAgYXBwOmljb25HcmF2aXR5PSJ0ZXh0U3RhcnQiCiAgICAgICAgICAgIGFuZHJvaWQ6dGV4dD0iQHN0cmluZy9kYV9hYm91dF90ZWxlZ3JhbSIgLz4KCiAgICAgICAgPGNvbS5nb29nbGUuYW5kcm9pZC5tYXRlcmlhbC5idXR0b24uTWF0ZXJpYWxCdXR0b24KICAgICAgICAgICAgYW5kcm9pZDppZD0iQCtpZC9hYm91dFRlbGVncmFtQ2hhdCIKICAgICAgICAgICAgc3R5bGU9IkBzdHlsZS9XaWRnZXQuTWF0ZXJpYWwzLkJ1dHRvbi5PdXRsaW5lZEJ1dHRvbiIKICAgICAgICAgICAgYW5kcm9pZDpsYXlvdXRfd2lkdGg9Im1hdGNoX3BhcmVudCIKICAgICAgICAgICAgYW5kcm9pZDpsYXlvdXRfaGVpZ2h0PSJ3cmFwX2NvbnRlbnQiCiAgICAgICAgICAgIGFwcDppY29uPSJAZHJhd2FibGUvdGciCiAgICAgICAgICAgIGFwcDppY29uR3Jhdml0eT0idGV4dFN0YXJ0IgogICAgICAgICAgICBhbmRyb2lkOnRleHQ9IkBzdHJpbmcvZGFfYWJvdXRfdGVsZWdyYW1fY2hhdCIgLz4KCiAgICAgICAgPGNvbS5nb29nbGUuYW5kcm9pZC5tYXRlcmlhbC5idXR0b24uTWF0ZXJpYWxCdXR0b24KICAgICAgICAgICAgYW5kcm9pZDppZD0iQCtpZC9hYm91dFNldHRpbmdzIgogICAgICAgICAgICBzdHlsZT0iQHN0eWxlL1dpZGdldC5NYXRlcmlhbDMuQnV0dG9uLk91dGxpbmVkQnV0dG9uIgogICAgICAgICAgICBhbmRyb2lkOmxheW91dF93aWR0aD0ibWF0Y2hfcGFyZW50IgogICAgICAgICAgICBhbmRyb2lkOmxheW91dF9oZWlnaHQ9IndyYXBfY29udGVudCIKICAgICAgICAgICAgYXBwOmljb249IkBkcmF3YWJsZS9iYXNlbGluZV9zZXR0aW5nc18yNCIKICAgICAgICAgICAgYXBwOmljb25HcmF2aXR5PSJ0ZXh0U3RhcnQiCiAgICAgICAgICAgIGFuZHJvaWQ6dGV4dD0iQHN0cmluZy9zZXR0aW5ncyIgLz4KCiAgICAgICAgPFZpZXcKICAgICAgICAgICAgYW5kcm9pZDpsYXlvdXRfd2lkdGg9Im1hdGNoX3BhcmVudCIKICAgICAgICAgICAgYW5kcm9pZDpsYXlvdXRfaGVpZ2h0PSIxZHAiCiAgICAgICAgICAgIGFuZHJvaWQ6bGF5b3V0X21hcmdpblRvcD0iMjRkcCIKICAgICAgICAgICAgYW5kcm9pZDpiYWNrZ3JvdW5kPSI/YW5kcm9pZDphdHRyL2xpc3REaXZpZGVyIiAvPgoKICAgICAgICA8VGV4dFZpZXcKICAgICAgICAgICAgYW5kcm9pZDppZD0iQCtpZC9hYm91dExpYnNIZWFkZXIiCiAgICAgICAgICAgIGFuZHJvaWQ6dmlzaWJpbGl0eT0iZ29uZSIKICAgICAgICAgICAgYW5kcm9pZDpsYXlvdXRfd2lkdGg9IndyYXBfY29udGVudCIKICAgICAgICAgICAgYW5kcm9pZDpsYXlvdXRfaGVpZ2h0PSJ3cmFwX2NvbnRlbnQiCiAgICAgICAgICAgIGFuZHJvaWQ6bGF5b3V0X21hcmdpblRvcD0iMjBkcCIKICAgICAgICAgICAgYW5kcm9pZDpsYXlvdXRfbWFyZ2luQm90dG9tPSI4ZHAiCiAgICAgICAgICAgIGFuZHJvaWQ6dGV4dD0iQHN0cmluZy9hYm91dF9vcGVuX3NvdXJjZV9wcm9qZWN0cyIKICAgICAgICAgICAgYW5kcm9pZDp0ZXh0U2l6ZT0iMThzcCIKICAgICAgICAgICAgYW5kcm9pZDp0ZXh0U3R5bGU9ImJvbGQiIC8+CgogICAgICAgIDxjb20uZ29vZ2xlLmFuZHJvaWQubWF0ZXJpYWwuY2FyZC5NYXRlcmlhbENhcmRWaWV3CiAgICAgICAgICAgIGFuZHJvaWQ6aWQ9IkAraWQvYWJvdXRMaWJzQ2FyZCIKICAgICAgICAgICAgYW5kcm9pZDp2aXNpYmlsaXR5PSJnb25lIgogICAgICAgICAgICBhbmRyb2lkOmxheW91dF93aWR0aD0ibWF0Y2hfcGFyZW50IgogICAgICAgICAgICBhbmRyb2lkOmxheW91dF9oZWlnaHQ9IndyYXBfY29udGVudCIKICAgICAgICAgICAgYXBwOmNhcmRCYWNrZ3JvdW5kQ29sb3I9Ij9hdHRyL2NvbG9yU3VyZmFjZUNvbnRhaW5lciIKICAgICAgICAgICAgYXBwOmNhcmRDb3JuZXJSYWRpdXM9IjEyZHAiCiAgICAgICAgICAgIGFwcDpjYXJkRWxldmF0aW9uPSIwZHAiPgoKICAgICAgICAgICAgPExpbmVhckxheW91dAogICAgICAgICAgICAgICAgYW5kcm9pZDppZD0iQCtpZC9hYm91dExpYnMiCiAgICAgICAgICAgICAgICBhbmRyb2lkOmxheW91dF93aWR0aD0ibWF0Y2hfcGFyZW50IgogICAgICAgICAgICAgICAgYW5kcm9pZDpsYXlvdXRfaGVpZ2h0PSJ3cmFwX2NvbnRlbnQiCiAgICAgICAgICAgICAgICBhbmRyb2lkOm9yaWVudGF0aW9uPSJ2ZXJ0aWNhbCIKICAgICAgICAgICAgICAgIGFuZHJvaWQ6cGFkZGluZ1RvcD0iNGRwIgogICAgICAgICAgICAgICAgYW5kcm9pZDpwYWRkaW5nQm90dG9tPSI0ZHAiIC8+CiAgICAgICAgPC9jb20uZ29vZ2xlLmFuZHJvaWQubWF0ZXJpYWwuY2FyZC5NYXRlcmlhbENhcmRWaWV3PgoKCiAgICA8L0xpbmVhckxheW91dD4KPC9TY3JvbGxWaWV3Pgo='))
+          (root / 'res/values/da_update_strings.xml').write_bytes(base64.b64decode('PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz4KPCEtLSBEQSBNYW5nZXIgaW4tYXBwIHVwZGF0ZXIgc3RyaW5ncyAoQXJhYmljKS4gLS0+CjxyZXNvdXJjZXM+CiAgICA8c3RyaW5nIG5hbWU9ImRhX3VwZGF0ZV90aXRsZSI+2KrYrdiv2YrYqyDZhdiq2YjZgdixICUxJHM8L3N0cmluZz4KICAgIDxzdHJpbmcgbmFtZT0iZGFfdXBkYXRlX2luc3RhbGwiPtiq2K3Yr9mK2Ks8L3N0cmluZz4KICAgIDxzdHJpbmcgbmFtZT0iZGFfdXBkYXRlX2xhYmVsIj7Yqtit2K/ZitirPC9zdHJpbmc+CiAgICA8c3RyaW5nIG5hbWU9ImRhX3VwZGF0ZV9wZXJjZW50Ij4lMSRkJSU8L3N0cmluZz4KICAgIDxzdHJpbmcgbmFtZT0iZGFfdXBkYXRlX2luc3RhbGxpbmciPtis2KfYsdmNINin2YTYqtir2KjZitiq4oCmPC9zdHJpbmc+CiAgICA8c3RyaW5nIG5hbWU9ImRhX3VwZGF0ZV9wZXJtX25lZWRlZCI+2KfYs9mF2K0g2KjYqtir2KjZitiqINin2YTYqti32KjZitmC2KfYqiDZhdmGIERBIE1hbmdlciDZhNil2YPZhdin2YQg2KfZhNiq2K3Yr9mK2Ks8L3N0cmluZz4KICAgIDxzdHJpbmcgbmFtZT0iZGFfdXBkYXRlX29wZW5fc2V0dGluZ3MiPtmB2KrYrSDYp9mE2KXYudiv2KfYr9in2Ko8L3N0cmluZz4KICAgIDxzdHJpbmcgbmFtZT0iZGFfdXBkYXRlX3JldHJ5Ij7Ypdi52KfYr9ipINin2YTZhdit2KfZiNmE2Kk8L3N0cmluZz4KICAgIDxzdHJpbmcgbmFtZT0iZGFfdXBkYXRlX2Vycl9kb3dubG9hZCI+2KrYudiw2ZHYsSDYqtmG2LLZitmEINmF2YTZgSDYp9mE2KrYrdiv2YrYqzwvc3RyaW5nPgogICAgPHN0cmluZyBuYW1lPSJkYV91cGRhdGVfZXJyX2hhc2giPtmF2YTZgSDYp9mE2KrYrdiv2YrYqyDYqtin2YTZgSAo2KjYtdmF2Kkg2LrZitixINmF2LfYp9io2YLYqSk8L3N0cmluZz4KICAgIDxzdHJpbmcgbmFtZT0iZGFfdXBkYXRlX2Vycl9maWxlX21pc3NpbmciPtmF2YTZgSDYp9mE2KrYrdiv2YrYqyDYutmK2LEg2YXZg9iq2YXZhDwvc3RyaW5nPgogICAgPHN0cmluZyBuYW1lPSJkYV91cGRhdGVfZXJyX2luc3RhbGwiPtiq2LnYsNmR2LEg2YHYqtitINin2YTZhdir2KjZkdiqPC9zdHJpbmc+CiAgICA8c3RyaW5nIG5hbWU9ImRhX3VwZGF0ZV9lcnJfbm9fbmV0d29yayI+2YTYpyDZitmI2KzYryDYp9iq2LXYp9mEINio2KfZhNil2YbYqtix2YbYqjwvc3RyaW5nPgogICAgPHN0cmluZyBuYW1lPSJkYV91cGRhdGVfZXJyX3RpbWVvdXQiPtin2YbYqtmH2Kog2YXZh9mE2Kkg2KfZhNin2KrYtdin2YQg2KjYp9mE2K7Yp9iv2YU8L3N0cmluZz4KICAgIDxzdHJpbmcgbmFtZT0iZGFfdXBkYXRlX2Vycl9odHRwIj7Yp9mE2K7Yp9iv2YUg2LHYryDYqNiu2LfYoyAlMSRkPC9zdHJpbmc+CiAgICA8c3RyaW5nIG5hbWU9ImRhX3VwZGF0ZV9lcnJfaHR0cF9kb3dubG9hZCI+2YHYtNmEINiq2YbYstmK2YQg2KfZhNmF2YTZgSDZhdmGINin2YTYrtin2K/ZhTwvc3RyaW5nPgogICAgPHN0cmluZyBuYW1lPSJkYV91cGRhdGVfZXJyX2JhZF9tYW5pZmVzdCI+2YXZhNmBINin2YTYqtit2K/ZitirINi62YrYsSDYtdin2YTYrTwvc3RyaW5nPgogICAgPHN0cmluZyBuYW1lPSJkYV91cGRhdGVfZXJyX2VtcHR5Ij7Yp9iz2KrYrNin2KjYqSDZgdin2LHYutipINmF2YYg2KfZhNiu2KfYr9mFPC9zdHJpbmc+CiAgICA8c3RyaW5nIG5hbWU9ImRhX3VwZGF0ZV9lcnJfdW5rbm93biI+2KrYudiw2ZHYsSDYp9mE2KrYrdmC2YIg2YXZhiDYp9mE2KrYrdiv2YrYqzwvc3RyaW5nPgogICAgPHN0cmluZyBuYW1lPSJkYV91cGRhdGVfYXV0b19vZmZfbm90ZSI+2KfZhNiq2K3ZgtmCINin2YTYqtmE2YLYp9im2Yog2YXYqtmI2YLZgSDigJQg2YTZhiDZiti42YfYsSDYp9mE2KrYrdiv2YrYqyDYudmG2K8g2YHYqtitINin2YTYqti32KjZitmCPC9zdHJpbmc+CiAgICA8c3RyaW5nIG5hbWU9ImRhX2Fib3V0X3doYXRzYXBwIj7ZiNin2KrYs9in2Kg8L3N0cmluZz4KICAgIDxzdHJpbmcgbmFtZT0iZGFfYWJvdXRfd2hhdHNhcHBfbnVtYmVyIiB0cmFuc2xhdGFibGU9ImZhbHNlIj4yMDExMDA4NzMyNzg8L3N0cmluZz4KICAgIDxzdHJpbmcgbmFtZT0iZGFfYWJvdXRfdGVsZWdyYW0iPtiq2YrZhNmK2KzYsdin2YU8L3N0cmluZz4KICAgIDxzdHJpbmcgbmFtZT0iZGFfYWJvdXRfdGVsZWdyYW1fdXNlciIgdHJhbnNsYXRhYmxlPSJmYWxzZSI+U19WX09fUl9UX0VfWDwvc3RyaW5nPgogICAgPHN0cmluZyBuYW1lPSJkYV9hYm91dF90ZWxlZ3JhbV9jaGF0Ij7ZhdmG2KfZgti02Kkg2KrZhNmK2KzYsdin2YU8L3N0cmluZz4KICAgIDxzdHJpbmcgbmFtZT0iZGFfYWJvdXRfdGVsZWdyYW1fY2hhdF91c2VyIiB0cmFuc2xhdGFibGU9ImZhbHNlIj5YX0lJX1hTNDwvc3RyaW5nPgo8L3Jlc291cmNlcz4K'))
+
+          left = []
+          for p in root.rglob('*'):
+              if p.is_file() and p.suffix in ('.xml', '.java', '.kt'):
+                  t = p.read_text(encoding='utf-8', errors='ignore')
+                  if 'MP Manager' in t or 'MP-Manager' in t:
+                      left.append(str(p))
+          print('remaining MP Manager files:', left)
+
+          # --- 5. mid-string mentions that the literal pass above cannot reach
+          targeted = [
+              ('app/src/main/java/modder/hub/dexeditor/utils/DexBatchExporter.java',
+               'Created-By: MP Manager', 'Created-By: DA Manger'),
+              ('app/src/main/java/io/github/abdurazaaqmohammed/feature/dex/JadxDecompileHelper.java',
+               'Created-By: MP Manager (JADX)', 'Created-By: DA Manger (JADX)'),
+              ('app/src/main/java/io/github/abdurazaaqmohammed/util/hash/HashUtil.java',
+               '; Generated by MP-Manager', '; Generated by DA Manger'),
+              ('app/src/main/java/io/github/abdurazaaqmohammed/feature/lan/LanTransferActivity.java',
+               '" (MP Manager)"', '" (DA Manger)"'),
+              ('app/src/main/java/io/github/abdurazaaqmohammed/feature/httpserv/FileHttpServer.java',
+               'MP Manager HTTP File Server', 'DA Manger HTTP File Server'),
+              ('app/src/main/java/io/github/abdurazaaqmohammed/feature/httpserv/FileHttpServer.java',
+               '<h1>MP Manager</h1>', '<h1>DA Manger</h1>'),
+              ('app/src/main/java/io/github/abdurazaaqmohammed/feature/httpserv/FileHttpServer.java',
+               'Server: MP-Manager', 'Server: DA-Manger'),
+              ('app/src/main/java/io/github/abdurazaaqmohammed/feature/ftp/FtpsCertificateUtil.java',
+               'CN=MP Manager FTP Server, O=MP Manager', 'CN=DA Manger FTP Server, O=DA Manger'),
+              ('app/src/main/AndroidManifest.xml',
+               'android:label="MP Manager Cache Cleaner"', 'android:label="DA Manger Cache Cleaner"'),
+              ('app/src/main/java/io/github/abdurazaaqmohammed/plugins/ipc/PluginTrust.java',
+               'integrate with MP-Manager?', 'integrate with DA Manger?'),
+              ('app/src/main/java/io/github/abdurazaaqmohammed/feature/system/WifiManagerActivity.java',
+               '"Download/MP Manager"', '"Download/DA Manger"'),
+              ('app/src/main/java/io/github/abdurazaaqmohammed/feature/apk/ResGuardObfuscator.java',
+               '# MP Manager AndResGuard-style', '# DA Manger AndResGuard-style'),
+              ('app/src/main/java/io/github/abdurazaaqmohammed/feature/apk/DocumentsProviderInjector.java',
+               "Cannot locate MP-Manager's own APK", "Cannot locate DA Manger's own APK"),
+              ('app/src/main/java/io/github/abdurazaaqmohammed/feature/apk/DocumentsProviderInjector.java',
+               "is missing from MP-Manager's own dex", "is missing from DA Manger's own dex"),
+          ]
+          for path, old_s, new_s in targeted:
+              p = pathlib.Path(path)
+              t = p.read_text(encoding='utf-8')
+              if old_s not in t:
+                  print('SKIP (not found):', path, '|', old_s)
+                  continue
+              rw(p, t.replace(old_s, new_s))
+              print('fixed:', path)
+
+          # --- 6. final sweep: anything left outside comments
+          suspect = []
+          for p in list((root/'res').rglob('*.xml')) + list((root/'java').rglob('*.java')) + list((root/'java').rglob('*.kt')) + [pathlib.Path('app/src/main/AndroidManifest.xml')]:
+              for i, line in enumerate(p.read_text(encoding='utf-8', errors='ignore').splitlines(), 1):
+                  if ('MP Manager' in line or 'MP-Manager' in line):
+                      st = line.strip()
+                      if st.startswith('*') or st.startswith('//') or st.startswith('/*') or st.startswith('#'):
+                          continue
+                      suspect.append((str(p), i, st[:150]))
+          print('non-comment MP Manager lines left:', len(suspect))
+          for s in suspect:
+              print('  ', s)
+          PYEOF
+
+      - name: Commit and push
+        run: |
+          git config user.name "DA Manger release bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A
+          git commit -m "Rebrand UI: no MP Manager mentions; About dialog round 2" || echo "nothing to commit"
+          git push origin HEAD:main
+
+  build:
+    needs: rebrand
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Decode signing keystore
+        env:
+          RELEASE_KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$RELEASE_KEYSTORE_B64" ]; then
+            echo "RELEASE_KEYSTORE_B64 secret is missing" >&2
+            exit 1
+          fi
+          printf '%s' "$RELEASE_KEYSTORE_B64" | base64 -d > app/da-release.jks
+          ls -l app/da-release.jks
+
+      - name: Grant execute permission
+        run: chmod +x gradlew
+
+      - name: Patch incompatible Material attribute
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          old = "android.R.attr.colorPrimaryContainer"
+          new = "com.google.android.material.R.attr.colorPrimary"
+
+          count = 0
+          for path in Path(".").rglob("*.java"):
+              source = path.read_text()
+              updated = source.replace(old, new)
+              if updated != source:
+                  path.write_text(updated)
+                  count += source.count(old)
+                  print(f"Patched: {path}")
+
+          print(f"Total replacements: {count}")
+          PY
+
+      - name: Build signed APK
+        env:
+          RELEASE_STORE_FILE: da-release.jks
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: ./gradlew assembleFullRelease
+
+      - name: Check signature, size and checksum
+        run: |
+          set -e
+          mapfile -t apks < <(find app/build/outputs/apk -type f -name '*.apk' | sort)
+          if (( ${#apks[@]} == 0 )); then
+            echo "No APK files were produced" >&2
+            exit 1
+          fi
+          AS="$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | tail -1)"
+          for apk in "${apks[@]}"; do
+            echo "== $apk"
+            ls -l "$apk"
+            sha256sum "$apk"
+            "$AS" verify --print-certs "$apk"
+          done
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: da-manger-apk
+          path: app/build/outputs/apk/**/*.apk
+          if-no-files-found: error

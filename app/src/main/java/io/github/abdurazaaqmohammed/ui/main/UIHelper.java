@@ -70,78 +70,29 @@ public class UIHelper {
         } catch (PackageManager.NameNotFoundException ignored) {
         }
 
-        aboutView.findViewById(R.id.aboutGithub).setOnClickListener(v -> context.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/AbdurazaaqMohammed/MP-Manager"))));
-        // The original author's Telegram group and donation page are not part of this build.
-        aboutView.findViewById(R.id.aboutTg).setVisibility(View.GONE);
-        aboutView.findViewById(R.id.donate).setVisibility(View.GONE);
-
-        List<AboutLibrary> libraries = Arrays.asList(
-                new AboutLibrary("DEX Editor", "Krushna Chandra", "https://github.com/developer-krushna/Dex-Editor-Android", "Apache-2.0", "Apache-2.0.txt"),
-                new AboutLibrary("APKEditor", "REAndroid", "https://github.com/REAndroid/APKEditor", "Apache-2.0", "Apache-2.0.txt"),
-                new AboutLibrary("ApkCloner", "Krushna Chandra", "https://github.com/developer-krushna/ApkCloner", "Apache-2.0", "Apache-2.0.txt"),
-                new AboutLibrary("LSPatch", "JingMatrix and contributors", "https://github.com/JingMatrix/LSPatch", "GPL-3.0", "GPL-3.0+.txt"),
-                new AboutLibrary("NeoApk", "HSSkyBoy", "https://github.com/HSSkyBoy/NeoApk", "GPL-3.0", "GPL-3.0+.txt"),
-                new AboutLibrary("JKS Signature Generator", "Krushna Chandra", "https://github.com/developer-krushna/JKS-SignKey-Generator", "Apache-2.0", "Apache-2.0.txt"),
-                new AboutLibrary("sun.security for Android", "Muntashir Al-Islam", "https://github.com/MuntashirAkon/sun-security-android", "GPL-2.0", "GPL-2.0.txt"),
-                new AboutLibrary("apksig for Android", "Muntashir Al-Islam", "https://github.com/MuntashirAkon/apksig-android", "Apache-2.0", "Apache-2.0.txt"),
-                new AboutLibrary("Sora Editor", "Rosemoe", "https://github.com/Rosemoe/sora-editor", "LGPL-2.1", "LGPL-2.1.txt"),
-                new AboutLibrary("InstallerX-Revived", "iamr0s and InstallerX Revived Contributors", "https://github.com/wxxsfxyzm/InstallerX-Revived", "GPL-3.0", "GPL-3.0+.txt"),
-                new AboutLibrary("Frida Hook Engine", "MuhammadRizwan", "https://github.com/muhammadrizwan87/frida-hook-engine", "Apache-2.0", "Apache-2.0.txt"),
-                new AboutLibrary("il2cppdumper", "MuhammadRizwan", "https://github.com/muhammadrizwan87/il2cppdumper", "MIT", "MIT.txt"),
-                new AboutLibrary("LibPatcher", "MuhammadRizwan", null, "MIT", "MIT.txt"),
-                new AboutLibrary("zip4j", "Srikanth Lingala", "https://github.com/srikanth-lingala/zip4j", "Apache-2.0", "Apache-2.0.txt"),
-                new AboutLibrary("aXML", "APK Explorer & Editor", "https://github.com/apk-editor/aXML", "GPL-3.0", "GPL-3.0+.txt"),
-                new AboutLibrary("Commons Collections", "Apache Software Foundation", "https://github.com/apache/commons-collections", "Apache-2.0", "Apache-2.0.txt"),
-                new AboutLibrary("Material Design Icons", "Google", "https://github.com/google/material-design-icons", "Apache-2.0", "Apache-2.0.txt"),
-                new AboutLibrary("java-diff-utils", "java-diff-utils", "https://github.com/java-diff-utils/java-diff-utils", "Apache-2.0", "Apache-2.0.txt"),
-                new AboutLibrary("Guava", "Google", "https://github.com/google/guava", "Apache-2.0", "Apache-2.0.txt"),
-                new AboutLibrary("jadx", "skylot", "https://github.com/skylot/jadx", "Apache-2.0", "Apache-2.0.txt"),
-                new AboutLibrary("AndroidX", "Google", "https://github.com/androidx/androidx", "Apache-2.0", "Apache-2.0.txt"),
-                new AboutLibrary("Material Components", "Google", "https://github.com/material-components/material-components-android", "Apache-2.0", "Apache-2.0.txt"),
-                new AboutLibrary("OkHttp", "Square", "https://github.com/square/okhttp", "Apache-2.0", "Apache-2.0.txt"),
-                new AboutLibrary("Gson", "Google", "https://github.com/google/gson", "Apache-2.0", "Apache-2.0.txt"),
-                new AboutLibrary("Commons IO", "Apache Software Foundation", "https://github.com/apache/commons-io", "Apache-2.0", "Apache-2.0.txt"),
-                new AboutLibrary("Markwon", "noties", "https://github.com/noties/Markwon", "Apache-2.0", "Apache-2.0.txt"),
-                new AboutLibrary("SLF4J", "QOS.ch", "https://github.com/qos-ch/slf4j", "MIT", "MIT.txt"),
-                new AboutLibrary("Bouncy Castle", "The Legion of the Bouncy Castle", "https://github.com/bcgit/bc-java", "MIT", "MIT.txt"),
-                new AboutLibrary("Android-EZ-FTP", "lilincpp", "https://github.com/lilincpp/Android-EZ-FTP", "Apache-2.0", "Apache-2.0.txt"),
-                new AboutLibrary("Apache MINA FTP Server", "Apache Software Foundation", "https://github.com/apache/mina-ftpserver", "Apache-2.0", "Apache-2.0.txt"),
-                new AboutLibrary("ANTLR", "The ANTLR Project", "https://github.com/antlr/antlr4", "BSD-3-Clause", "BSD-3-Clause.txt"),
-                new AboutLibrary("joni", "JRuby", "https://github.com/jruby/joni", "MIT", "MIT.txt"),
-                new AboutLibrary("Volley", "Google", "https://github.com/google/volley", "Apache-2.0", "Apache-2.0.txt"),
-                new AboutLibrary("Shizuku", "RikkaApps", "https://github.com/RikkaApps/Shizuku", "Apache-2.0", "Apache-2.0.txt"),
-                new AboutLibrary("ZXing", "zxing", "https://github.com/zxing/zxing", "Apache-2.0", "Apache-2.0.txt"),
-                new AboutLibrary("JCommander", "Cedric Beust", "https://github.com/cbeust/jcommander", "Apache-2.0", "Apache-2.0.txt"),
-                new AboutLibrary("ARSCLib", "REAndroid", "https://github.com/REAndroid/ARSCLib", "Apache-2.0", "Apache-2.0.txt"),
-                new AboutLibrary("Apache Commons Compress", "Apache Software Foundation", "https://commons.apache.org/proper/commons-compress", "Apache-2.0", "Apache-2.0.txt"),
-                new AboutLibrary("Zstandard (zstd, vendored)", "Meta Platforms", "https://github.com/facebook/zstd", "BSD-3-Clause", "zstd-LICENSE.txt"),
-                new AboutLibrary("Apache Commons Net", "Apache Software Foundation", "https://commons.apache.org/proper/commons-net", "Apache-2.0", "Apache-2.0.txt"),
-                new AboutLibrary("XZ for Java", "Tukaani", "https://tukaani.org/xz/java.html", "Public Domain", ""),
-                new AboutLibrary("JunRAR", "JunRAR", "https://github.com/junrar/junrar", "UnRAR License", ""),
-                new AboutLibrary("smali/baksmali", "JesusFreke and the Android Open Source Project", "https://github.com/JesusFreke/smali", "BSD-3-Clause", "BSD-3-Clause.txt"),
-                new AboutLibrary("Screen Color Picker", "codehasan", "https://github.com/codehasan/ScreenColorPicker", "MIT", "MIT.txt"),
-                new AboutLibrary("Layout Inspector", "Ratul Hasan", "https://github.com/AbdurazaaqMohammed/Layout-Inspector", "GPL-3.0", "GPL-3.0+.txt"),
-                new AboutLibrary("Viz.js", "Mike Daines", "https://github.com/mdaines/viz.js", "MIT", "MIT.txt"),
-                new AboutLibrary("svg-pan-zoom", "Andrea Leofreddi", "https://github.com/ariutta/svg-pan-zoom", "BSD-2-Clause", ""),
-                new AboutLibrary("AndroidSVG", "Paul LeBeau", "https://github.com/BigBadaboom/androidsvg", "Apache-2.0", "Apache-2.0.txt"),
-                new AboutLibrary("LibVLC", "VideoLAN and VLC authors", "https://code.videolan.org/videolan/libvlcjni", "LGPL-2.1", "LGPL-2.1.txt"),
-                new AboutLibrary("Rive Android runtime", "Rive", "https://github.com/rive-app/rive-android", "MIT", "rive-MIT.txt")
-        );
-
-        LinearLayout libsContainer = aboutView.findViewById(R.id.aboutLibs);
-        for (AboutLibrary lib : libraries) {
-            View row = LayoutInflater.from(context).inflate(R.layout.dialog_about_item, libsContainer, false);
-            ((TextView) row.findViewById(R.id.aboutLibName)).setText(lib.name);
-            ((TextView) row.findViewById(R.id.aboutLibAuthor)).setText(context.getString(R.string.about_by_author, lib.author));
-            TextView licenseText = row.findViewById(R.id.aboutLibLicense);
-            licenseText.setText(lib.licenseName);
-            if (licenseText.getBackground() instanceof GradientDrawable gd) {
-                gd.setColor(MaterialColors.getColor(context, com.google.android.material.R.attr.colorSecondaryContainer, Color.TRANSPARENT));
-            }
-            row.setOnClickListener(v -> showLibraryDialog(lib));
-            libsContainer.addView(row);
+        // Contact and source, instead of the old GitHub button and the library list.
+        View whatsapp = aboutView.findViewById(R.id.aboutWhatsapp);
+        if (whatsapp != null) {
+            whatsapp.setOnClickListener(v -> {
+                try {
+                    context.startActivity(new Intent(Intent.ACTION_VIEW,
+                            Uri.parse("https://wa.me/" + context.getString(R.string.da_about_whatsapp_number))));
+                } catch (Exception ignored) {
+                }
+            });
         }
-
+        View telegram = aboutView.findViewById(R.id.aboutTelegram);
+        if (telegram != null) {
+            telegram.setOnClickListener(v -> {
+                String user = context.getString(R.string.da_about_telegram_user).trim();
+                if (user.isEmpty()) return;
+                try {
+                    context.startActivity(new Intent(Intent.ACTION_VIEW,
+                            Uri.parse("https://t.me/" + user)));
+                } catch (Exception ignored) {
+                }
+            });
+        }
         AlertDialog aboutDialog = new MaterialAlertDialogBuilder(context)
                 .setPositiveButton(context.getString(R.string.close), null)
                 .setView(aboutView)

@@ -54,6 +54,9 @@ public class App extends Application {
 
     private ClipboardManager clipboardManager;
 
+    /** The first main-screen resume of this process always checks for an update. */
+    private static boolean firstResumeChecked = false;
+
     public ClipboardManager getClipboardManager() {
         return clipboardManager;
     }
@@ -94,10 +97,14 @@ public class App extends Application {
                     android.content.SharedPreferences prefs =
                             androidx.preference.PreferenceManager.getDefaultSharedPreferences(activity);
                     if (!prefs.getBoolean("checkForUpdates", true)) return;
-                    long now = System.currentTimeMillis();
-                    long last = prefs.getLong("lastAutoUpdateCheckAt", 0L);
-                    if (now - last < 20L * 60L * 1000L) return;
-                    prefs.edit().putLong("lastAutoUpdateCheckAt", now).apply();
+                    boolean firstOfProcess = !firstResumeChecked;
+                    firstResumeChecked = true;
+                    if (!firstOfProcess) {
+                        long now = System.currentTimeMillis();
+                        long last = prefs.getLong("lastAutoUpdateCheckAt", 0L);
+                        if (now - last < 20L * 60L * 1000L) return;
+                        prefs.edit().putLong("lastAutoUpdateCheckAt", now).apply();
+                    }
                     activity.getWindow().getDecorView().postDelayed(() -> {
                         try {
                             io.github.abdurazaaqmohammed.util.misc.UpdateUtil.checkForUpdates(

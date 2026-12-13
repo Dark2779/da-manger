@@ -1,18 +1,13 @@
 package io.github.abdurazaaqmohammed.ui.common;
 
-import static android.content.Context.DOWNLOAD_SERVICE;
-
 import android.app.Dialog;
-import android.app.DownloadManager;
-import android.content.Context;
-import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.graphics.Color;
+import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
-import android.net.Uri;
-import android.os.Environment;
-import android.text.TextUtils;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -20,174 +15,257 @@ import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.preference.PreferenceManager;
 
+import java.io.File;
+
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.feature.apk.InstallUtil;
+import io.github.abdurazaaqmohammed.util.misc.UpdateInstaller;
 import io.github.abdurazaaqmohammed.util.misc.UpdateUtil;
 
 /**
- * Translucent update card.
+ * Compact update card: a small transparent rectangle holding the DA Manger
+ * logo, the word "تحديث", a determinate progress bar and the percentage. The
+ * download starts as soon as the card appears; when it reaches 100% the APK is
+ * hash-checked and the system installer is opened. Nothing is painted behind
+ * the logo, so the app behind the card shows through.
  *
- * The card is a rounded surface with a real semi-transparent fill over a
- * transparent dialog window, so the app behind it shows through the card, not
- * just through the dim behind the dialog. A very low-opacity horizontal
- * rainbow gradient is painted on top of that surface and under the text, so it
- * reads as a tint rather than a colour block. Text and buttons pick their
- * colours from the light or dark theme and stay high contrast.
+ * A missing "install unknown apps" permission is asked for explicitly, with a
+ * button that opens this app's own settings screen, and the install resumes by
+ * itself when the permission is granted - the APK is never downloaded twice.
  */
 public final class UpdateCardDialog {
-
-    private static final int RAINBOW_ALPHA = 30;
 
     private UpdateCardDialog() {
     }
 
-    public static void show(AppCompatActivity activity, String version, String changelog,
-                            String apkUrl, String fileName) {
+    public static void show(final AppCompatActivity activity, final String version,
+                            final String apkUrl, final String fileName, final String sha256) {
         boolean night = (activity.getResources().getConfiguration().uiMode
                 & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
 
-        int surface = night ? 0xF21A1A1C : 0xF2FFFFFF;
-        int textColor = night ? 0xFFF3F3F5 : 0xFF111114;
-        int subTextColor = night ? 0xFFC9C9CE : 0xFF55555C;
-        int positiveBg = night ? 0xFF3D7BFF : 0xFF1B5FE0;
-        int positiveText = 0xFFFFFFFF;
-        int negativeText = night ? 0xFFC9C9CE : 0xFF55555C;
+        final int textColor = night ? 0xFFF5F5F7 : 0xFF141418;
+        final int shadowColor = night ? 0xCC000000 : 0xCCFFFFFF;
+        final int dimColor = night ? 0xFFB9B9C0 : 0xFF5A5A63;
 
+        final float density = activity.getResources().getDisplayMetrics().density;
         final Dialog dialog = new Dialog(activity);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
 
-        float density = activity.getResources().getDisplayMetrics().density;
-        int pad = dp(density, 22);
-        int radius = dp(density, 26);
+        FrameLayout root = new FrameLayout(activity);
+        root.setBackgroundColor(Color.TRANSPARENT);
 
-        FrameLayout card = new FrameLayout(activity);
-        GradientDrawable cardBg = new GradientDrawable();
-        cardBg.setColor(surface);
-        cardBg.setCornerRadius(radius);
-        card.setBackground(cardBg);
-        card.setClipToOutline(true);
+        LinearLayout box = new LinearLayout(activity);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER_HORIZONTAL);
+        box.setPadding(dp(density, 10), dp(density, 6), dp(density, 10), dp(density, 6));
 
-        // rainbow tint layer, horizontal, drawn over the translucent surface
-        View rainbow = new View(activity);
-        rainbow.setBackground(new GradientDrawable(
-                GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{
-                        withAlpha(0xFFFF3B30, RAINBOW_ALPHA),
-                        withAlpha(0xFFFF9500, RAINBOW_ALPHA),
-                        withAlpha(0xFFFFD60A, RAINBOW_ALPHA),
-                        withAlpha(0xFF34C759, RAINBOW_ALPHA),
-                        withAlpha(0xFF32ADE6, RAINBOW_ALPHA),
-                        withAlpha(0xFF5E5CE6, RAINBOW_ALPHA),
-                        withAlpha(0xFFAF52DE, RAINBOW_ALPHA)
-                }));
-        card.addView(rainbow, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        ImageView logo = new ImageView(activity);
+        logo.setImageResource(R.mipmap.ic_launcher);
+        logo.setAdjustViewBounds(true);
+        LinearLayout.LayoutParams logoParams = new LinearLayout.LayoutParams(dp(density, 58), dp(density, 58));
+        box.addView(logo, logoParams);
 
-        LinearLayout content = new LinearLayout(activity);
-        content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(pad, pad, pad, dp(density, 12));
-
-        TextView title = new TextView(activity);
-        title.setText(activity.getString(R.string.da_update_title, version));
-        title.setTextColor(textColor);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
-        title.setTypeface(title.getTypeface(), android.graphics.Typeface.BOLD);
-        content.addView(title);
-
-        TextView body = new TextView(activity);
-        body.setText(TextUtils.isEmpty(changelog)
-                ? activity.getString(R.string.new_ver, version) : changelog);
-        body.setTextColor(subTextColor);
-        body.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        body.setLineSpacing(dp(density, 3), 1f);
-        body.setTextIsSelectable(true);
-        int maxHeight = (int) (activity.getResources().getDisplayMetrics().heightPixels * 0.42f);
-        LinearLayout.LayoutParams bodyParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, maxHeight);
-        bodyParams.topMargin = dp(density, 10);
-        ScrollView scroller = new ScrollView(activity);
-        scroller.addView(body);
-        content.addView(scroller, bodyParams);
-
-        LinearLayout buttons = new LinearLayout(activity);
-        buttons.setOrientation(LinearLayout.HORIZONTAL);
-        buttons.setGravity(Gravity.END);
-        LinearLayout.LayoutParams buttonsParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        buttonsParams.topMargin = dp(density, 14);
-
-        TextView cancel = new TextView(activity);
-        cancel.setText(activity.getString(android.R.string.cancel));
-        cancel.setTextColor(negativeText);
-        cancel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        cancel.setGravity(Gravity.CENTER);
-        cancel.setPadding(dp(density, 16), dp(density, 12), dp(density, 16), dp(density, 12));
-        cancel.setOnClickListener(v -> dialog.dismiss());
-        buttons.addView(cancel);
-
-        TextView install = new TextView(activity);
-        install.setText(activity.getString(R.string.da_update_install));
-        install.setTextColor(positiveText);
-        install.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        install.setGravity(Gravity.CENTER);
-        install.setPadding(dp(density, 22), dp(density, 12), dp(density, 22), dp(density, 12));
-        GradientDrawable installBg = new GradientDrawable();
-        installBg.setColor(positiveBg);
-        installBg.setCornerRadius(dp(density, 14));
-        install.setBackground(installBg);
-        LinearLayout.LayoutParams installParams = new LinearLayout.LayoutParams(
+        final TextView label = new TextView(activity);
+        label.setText(R.string.da_update_label);
+        label.setTextColor(textColor);
+        label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19);
+        label.setTypeface(Typeface.DEFAULT_BOLD);
+        label.setShadowLayer(6f, 0f, 1f, shadowColor);
+        label.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        installParams.leftMargin = dp(density, 8);
-        install.setOnClickListener(v -> {
-            enqueueDownload(activity, apkUrl, fileName);
-            dialog.dismiss();
-        });
-        buttons.addView(install, installParams);
+        labelParams.topMargin = dp(density, 6);
+        box.addView(label, labelParams);
 
-        content.addView(buttons, buttonsParams);
-        card.addView(content, new FrameLayout.LayoutParams(
+        final ProgressBar bar = new ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal);
+        bar.setMax(100);
+        bar.setProgress(0);
+        int accent = accentColor(activity);
+        bar.setProgressTintList(android.content.res.ColorStateList.valueOf(accent));
+        bar.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                night ? 0x66FFFFFF : 0x33000000));
+        LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(density, 6));
+        barParams.topMargin = dp(density, 10);
+        box.addView(bar, barParams);
+
+        final TextView percent = new TextView(activity);
+        percent.setTextColor(textColor);
+        percent.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        percent.setShadowLayer(5f, 0f, 1f, shadowColor);
+        percent.setGravity(Gravity.CENTER);
+        percent.setText(activity.getString(R.string.da_update_percent, 0));
+        LinearLayout.LayoutParams percentParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        percentParams.topMargin = dp(density, 4);
+        box.addView(percent, percentParams);
+
+        final TextView message = new TextView(activity);
+        message.setTextColor(dimColor);
+        message.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        message.setShadowLayer(5f, 0f, 1f, shadowColor);
+        message.setGravity(Gravity.CENTER);
+        message.setVisibility(View.GONE);
+        LinearLayout.LayoutParams messageParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        messageParams.topMargin = dp(density, 6);
+        box.addView(message, messageParams);
+
+        final TextView action = new TextView(activity);
+        action.setTextColor(0xFFFFFFFF);
+        action.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        action.setGravity(Gravity.CENTER);
+        action.setPadding(dp(density, 16), dp(density, 8), dp(density, 16), dp(density, 8));
+        GradientDrawable actionBg = new GradientDrawable();
+        actionBg.setColor(accent);
+        actionBg.setCornerRadius(dp(density, 10));
+        action.setBackground(actionBg);
+        action.setVisibility(View.GONE);
+        LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        actionParams.topMargin = dp(density, 8);
+        box.addView(action, actionParams);
+
+        root.addView(box, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        dialog.setContentView(root);
 
-        dialog.setContentView(card);
         Window window = dialog.getWindow();
         if (window != null) {
             window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
             window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
             WindowManager.LayoutParams lp = new WindowManager.LayoutParams();
             lp.copyFrom(window.getAttributes());
-            lp.width = (int) (activity.getResources().getDisplayMetrics().widthPixels * 0.88f);
+            lp.width = dp(density, 220);
             lp.height = WindowManager.LayoutParams.WRAP_CONTENT;
-            lp.dimAmount = 0.35f;
+            lp.dimAmount = 0.25f;
             window.setAttributes(lp);
         }
-        dialog.setOnDismissListener(d -> {
-            SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(activity);
-            prefs.edit().putString(UpdateUtil.PREF_LAST_VER_CHECKED, version).apply();
-        });
+        dialog.setCanceledOnTouchOutside(true);
         dialog.show();
+
+        final Handler handler = new Handler(Looper.getMainLooper());
+        final Runnable[] permissionWatch = new Runnable[1];
+
+        final Runnable[] startDownload = new Runnable[1];
+        final Runnable installNow = () -> {
+            File apk = UpdateInstaller.apkFile(activity, fileName);
+            if (!apk.isFile()) {
+                showError(activity, message, action, R.string.da_update_err_file_missing, startDownload[0]);
+                return;
+            }
+            try {
+                label.setText(R.string.da_update_installing);
+                bar.setProgress(100);
+                percent.setText(activity.getString(R.string.da_update_percent, 100));
+                InstallUtil.installApk(activity, apk);
+                PreferenceManager.getDefaultSharedPreferences(activity).edit()
+                        .putString(UpdateUtil.PREF_LAST_VER_CHECKED, version).apply();
+                UpdateUtil.setPendingDownloadId(activity, -1L);
+                handler.postDelayed(dialog::dismiss, 900);
+            } catch (Exception e) {
+                showError(activity, message, action, R.string.da_update_err_install, startDownload[0]);
+            }
+        };
+
+        startDownload[0] = () -> {
+            message.setVisibility(View.GONE);
+            action.setVisibility(View.GONE);
+            label.setText(R.string.da_update_label);
+            bar.setProgress(0);
+            percent.setText(activity.getString(R.string.da_update_percent, 0));
+            final long downloadId;
+            try {
+                downloadId = UpdateInstaller.start(activity, apkUrl, fileName);
+            } catch (Exception e) {
+                showError(activity, message, action, R.string.da_update_err_download, startDownload[0]);
+                return;
+            }
+            UpdateInstaller.poll(activity, downloadId, sha256, new UpdateInstaller.Listener() {
+                @Override
+                public void onProgress(int p) {
+                    bar.setProgress(p);
+                    percent.setText(activity.getString(R.string.da_update_percent, p));
+                }
+
+                @Override
+                public void onReady(File apk) {
+                    percent.setText(activity.getString(R.string.da_update_percent, 100));
+                    bar.setProgress(100);
+                    if (!InstallUtil.canInstallPackages(activity)) {
+                        showPermission(activity, message, action, handler, permissionWatch, installNow);
+                        return;
+                    }
+                    installNow.run();
+                }
+
+                @Override
+                public void onError(String reason) {
+                    int text = R.string.da_update_err_download;
+                    if ("hash_mismatch".equals(reason)) text = R.string.da_update_err_hash;
+                    else if ("file_missing".equals(reason)) text = R.string.da_update_err_file_missing;
+                    showError(activity, message, action, text, startDownload[0]);
+                }
+            });
+        };
+
+        startDownload[0].run();
     }
 
-    private static void enqueueDownload(Context context, String apkUrl, String fileName) {
-        DownloadManager.Request request = new DownloadManager.Request(Uri.parse(apkUrl))
-                .setTitle(fileName).setDescription(fileName)
-                .setMimeType("application/vnd.android.package-archive")
-                .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
-                .setNotificationVisibility(
-                        DownloadManager.Request.VISIBILITY_VISIBLE
-                                | DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-        long downloadId = ((DownloadManager) context.getSystemService(DOWNLOAD_SERVICE)).enqueue(request);
-        PreferenceManager.getDefaultSharedPreferences(context).edit()
-                .putLong(UpdateUtil.PREF_DOWNLOAD_ID, downloadId).apply();
+    private static void showPermission(final AppCompatActivity activity, TextView message,
+                                       TextView action, final Handler handler,
+                                       final Runnable[] permissionWatch, final Runnable installNow) {
+        message.setText(R.string.da_update_perm_needed);
+        message.setVisibility(View.VISIBLE);
+        action.setText(R.string.da_update_open_settings);
+        action.setVisibility(View.VISIBLE);
+        action.setOnClickListener(v -> {
+            try {
+                activity.startActivity(InstallUtil.unknownAppSourcesSettings(activity));
+            } catch (Exception ignored) {
+            }
+        });
+        permissionWatch[0] = new Runnable() {
+            int tries = 0;
+
+            @Override
+            public void run() {
+                if (activity.isFinishing() || activity.isDestroyed()) return;
+                if (InstallUtil.canInstallPackages(activity)) {
+                    message.setVisibility(View.GONE);
+                    action.setVisibility(View.GONE);
+                    installNow.run();
+                    return;
+                }
+                if (++tries < 150) handler.postDelayed(this, 700);
+            }
+        };
+        handler.postDelayed(permissionWatch[0], 700);
     }
 
-    private static int withAlpha(int color, int alpha) {
-        return Color.argb(alpha, Color.red(color), Color.green(color), Color.blue(color));
+    private static void showError(AppCompatActivity activity, TextView message, TextView action,
+                                  int textRes, final Runnable retry) {
+        message.setText(textRes);
+        message.setVisibility(View.VISIBLE);
+        action.setText(R.string.da_update_retry);
+        action.setVisibility(View.VISIBLE);
+        action.setOnClickListener(v -> retry.run());
+    }
+
+    private static int accentColor(AppCompatActivity activity) {
+        TypedValue value = new TypedValue();
+        if (activity.getTheme().resolveAttribute(androidx.appcompat.R.attr.colorAccent, value, true)) {
+            return value.data;
+        }
+        return 0xFF3D7BFF;
     }
 
     private static int dp(float density, int value) {

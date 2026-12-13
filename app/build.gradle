@@ -20,7 +20,7 @@ android {
         abortOnError = false
     }
     defaultConfig {
-        applicationId "io.github.abdurazaaqmohammed.MPManager"
+        applicationId "com.darklime.damanger"
         minSdk 23
         targetSdk 37
         multiDexEnabled true

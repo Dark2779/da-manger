@@ -33,9 +33,9 @@ import io.github.abdurazaaqmohammed.util.misc.UpdateUtil;
 /**
  * Compact update card: a small transparent rectangle holding the DA Manger
  * logo, the word "تحديث", a determinate progress bar and the percentage. The
- * download starts as soon as the card appears; when it reaches 100% the APK is
- * hash-checked and the system installer is opened. Nothing is painted behind
- * the logo, so the app behind the card shows through.
+ * download starts as soon as the card appears and is done by the app itself,
+ * so a failure can say what actually failed. If the project's storage host
+ * fails, the same APK is fetched from the GitHub mirror before giving up.
  *
  * A missing "install unknown apps" permission is asked for explicitly, with a
  * button that opens this app's own settings screen, and the install resumes by
@@ -70,8 +70,7 @@ public final class UpdateCardDialog {
         ImageView logo = new ImageView(activity);
         logo.setImageResource(R.mipmap.ic_launcher);
         logo.setAdjustViewBounds(true);
-        LinearLayout.LayoutParams logoParams = new LinearLayout.LayoutParams(dp(density, 58), dp(density, 58));
-        box.addView(logo, logoParams);
+        box.addView(logo, new LinearLayout.LayoutParams(dp(density, 58), dp(density, 58)));
 
         final TextView label = new TextView(activity);
         label.setText(R.string.da_update_label);
@@ -154,8 +153,9 @@ public final class UpdateCardDialog {
 
         final Handler handler = new Handler(Looper.getMainLooper());
         final Runnable[] permissionWatch = new Runnable[1];
-
         final Runnable[] startDownload = new Runnable[1];
+        final boolean[] usedMirror = new boolean[1];
+
         final Runnable installNow = () -> {
             File apk = UpdateInstaller.apkFile(activity, fileName);
             if (!apk.isFile()) {
@@ -176,53 +176,79 @@ public final class UpdateCardDialog {
             }
         };
 
-        startDownload[0] = () -> {
+        final Runnable[] downloadFrom = new Runnable[1];
+        downloadFrom[0] = null;
+
+        final Runnable primary = () -> {
             message.setVisibility(View.GONE);
             action.setVisibility(View.GONE);
             label.setText(R.string.da_update_label);
             bar.setProgress(0);
             percent.setText(activity.getString(R.string.da_update_percent, 0));
-            final long downloadId;
-            try {
-                downloadId = UpdateInstaller.start(activity, apkUrl, fileName);
-            } catch (Exception e) {
-                showError(activity, message, action, R.string.da_update_err_download, startDownload[0]);
-                return;
-            }
-            UpdateInstaller.poll(activity, downloadId, sha256, new UpdateInstaller.Listener() {
-                @Override
-                public void onProgress(int p) {
-                    bar.setProgress(p);
-                    percent.setText(activity.getString(R.string.da_update_percent, p));
-                }
-
-                @Override
-                public void onReady(File apk) {
-                    percent.setText(activity.getString(R.string.da_update_percent, 100));
-                    bar.setProgress(100);
-                    if (!InstallUtil.canInstallPackages(activity)) {
-                        showPermission(activity, message, action, handler, permissionWatch, installNow);
-                        return;
-                    }
-                    installNow.run();
-                }
-
-                @Override
-                public void onError(String reason) {
-                    int text = R.string.da_update_err_download;
-                    if ("hash_mismatch".equals(reason)) text = R.string.da_update_err_hash;
-                    else if ("file_missing".equals(reason)) text = R.string.da_update_err_file_missing;
-                    showError(activity, message, action, text, startDownload[0]);
-                }
-            });
+            usedMirror[0] = false;
+            begin(activity, apkUrl, fileName, sha256, handler, bar, percent, label,
+                    message, action, usedMirror, installNow, downloadFrom);
         };
+        downloadFrom[0] = primary;
+        startDownload[0] = primary;
+        primary.run();
+    }
 
-        startDownload[0].run();
+    private static void begin(final AppCompatActivity activity, final String url, final String fileName,
+                              final String sha256, final Handler handler, final ProgressBar bar,
+                              final TextView percent, final TextView label, final TextView message,
+                              final TextView action, final boolean[] usedMirror,
+                              final Runnable installNow, final Runnable[] downloadFrom) {
+        UpdateInstaller.start(activity, url, fileName, sha256, new UpdateInstaller.Listener() {
+            @Override
+            public void onProgress(int p) {
+                bar.setProgress(p);
+                percent.setText(activity.getString(R.string.da_update_percent, p));
+            }
+
+            @Override
+            public void onReady(File apk) {
+                percent.setText(activity.getString(R.string.da_update_percent, 100));
+                bar.setProgress(100);
+                if (!InstallUtil.canInstallPackages(activity)) {
+                    showPermission(activity, message, action, handler, installNow);
+                    return;
+                }
+                installNow.run();
+            }
+
+            @Override
+            public void onError(String reason) {
+                if (!usedMirror[0]) {
+                    usedMirror[0] = true;
+                    final String mirror = UpdateUtil.UPDATE_APK_MIRROR_PREFIX + fileName;
+                    label.setText(R.string.da_update_label);
+                    bar.setProgress(0);
+                    percent.setText(activity.getString(R.string.da_update_percent, 0));
+                    begin(activity, mirror, fileName, sha256, handler, bar, percent, label,
+                            message, action, usedMirror, installNow, downloadFrom);
+                    return;
+                }
+                final int text = reasonText(reason);
+                showError(activity, message, action, text, downloadFrom[0]);
+            }
+        });
+    }
+
+    private static int reasonText(String reason) {
+        if (reason == null) return R.string.da_update_err_unknown;
+        if (reason.startsWith("http:")) return R.string.da_update_err_http_download;
+        if ("timeout".equals(reason)) return R.string.da_update_err_timeout;
+        if ("no_network".equals(reason)) return R.string.da_update_err_no_network;
+        if ("hash_mismatch".equals(reason)) return R.string.da_update_err_hash;
+        if ("incomplete".equals(reason) || "file_error".equals(reason)) return R.string.da_update_err_file_missing;
+        if ("io".equals(reason)) return R.string.da_update_err_download;
+        return R.string.da_update_err_download;
     }
 
     private static void showPermission(final AppCompatActivity activity, TextView message,
                                        TextView action, final Handler handler,
-                                       final Runnable[] permissionWatch, final Runnable installNow) {
+                                       final Runnable installNow) {
         message.setText(R.string.da_update_perm_needed);
         message.setVisibility(View.VISIBLE);
         action.setText(R.string.da_update_open_settings);
@@ -233,7 +259,7 @@ public final class UpdateCardDialog {
             } catch (Exception ignored) {
             }
         });
-        permissionWatch[0] = new Runnable() {
+        handler.postDelayed(new Runnable() {
             int tries = 0;
 
             @Override
@@ -247,8 +273,7 @@ public final class UpdateCardDialog {
                 }
                 if (++tries < 150) handler.postDelayed(this, 700);
             }
-        };
-        handler.postDelayed(permissionWatch[0], 700);
+        }, 700);
     }
 
     private static void showError(AppCompatActivity activity, TextView message, TextView action,

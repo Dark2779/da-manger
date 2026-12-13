@@ -127,6 +127,10 @@ public class UpdateController {
                 Extensions.showMessage(activity, activity.getString(R.string.file_no_longer_available));
                 return;
             }
+            if (!InstallUtil.canInstallPackages(activity)) {
+                Extensions.showMessage(activity, activity.getString(R.string.da_update_perm_needed));
+                return;
+            }
             InstallUtil.installApkWithDialog(activity, apkFile);
         } catch (Exception e) {
             Extensions.showMessage(activity, e.toString());

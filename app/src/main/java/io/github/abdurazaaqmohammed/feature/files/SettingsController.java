@@ -477,11 +477,12 @@ public class SettingsController {
         CompoundButton updateSwitch = settingsDialog.findViewById(R.id.checkUpdatesToggle);
         boolean checkForUpdates = isCheckForUpdates();
         updateSwitch.setChecked(checkForUpdates);
-        updateSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            setCheckForUpdates(isChecked);
-            checkUpdateNow.setVisibility(isChecked ? View.GONE : View.VISIBLE);
-        });
-        checkUpdateNow.setVisibility(checkForUpdates ? View.GONE : View.VISIBLE);
+        updateSwitch.setOnCheckedChangeListener((buttonView, isChecked) ->
+                setCheckForUpdates(isChecked));
+        // Always available: the user can ask for a check even when the automatic
+        // one is on, which is also the quickest way to tell whether an update
+        // exists when the launch check came back empty.
+        checkUpdateNow.setVisibility(View.VISIBLE);
         checkUpdateNow.setOnClickListener(v1 -> UpdateUtil.checkForUpdates(true, activity));
 
         CompoundButton autoBackupSwitch = settingsDialog.findViewById(R.id.autoBackupSettingsSwitch);
@@ -2432,4 +2433,4 @@ public class SettingsController {
             });
         });
     }
-}
+                                                }

@@ -43,6 +43,9 @@ import io.github.abdurazaaqmohammed.util.misc.UpdateUtil;
  */
 public final class UpdateCardDialog {
 
+    /** Alpha of the rainbow wash: visible as a tint, never in the way of the text. */
+    private static final int RAINBOW_ALPHA = 42;
+
     private UpdateCardDialog() {
     }
 
@@ -67,16 +70,36 @@ public final class UpdateCardDialog {
         FrameLayout root = new FrameLayout(activity);
         root.setBackgroundColor(Color.TRANSPARENT);
 
-        LinearLayout box = new LinearLayout(activity);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setGravity(Gravity.CENTER_HORIZONTAL);
-        box.setPadding(dp(density, 16), dp(density, 16), dp(density, 16), dp(density, 16));
+        FrameLayout card = new FrameLayout(activity);
         GradientDrawable cardBg = new GradientDrawable();
         cardBg.setColor(surfaceColor);
         cardBg.setCornerRadius(dp(density, 22));
         cardBg.setStroke(Math.max(1, dp(density, 1)), strokeColor);
-        box.setBackground(cardBg);
-        box.setElevation(dp(density, 10));
+        card.setBackground(cardBg);
+        card.setElevation(dp(density, 10));
+        card.setClipToOutline(true);
+
+        // The soft rainbow from the approved artwork, kept low enough that the
+        // logo, the word and the numbers stay legible on top of it.
+        View rainbow = new View(activity);
+        rainbow.setBackground(new GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{
+                        withAlpha(0xFFFF3B30, RAINBOW_ALPHA),
+                        withAlpha(0xFFFF9500, RAINBOW_ALPHA),
+                        withAlpha(0xFFFFD60A, RAINBOW_ALPHA),
+                        withAlpha(0xFF34C759, RAINBOW_ALPHA),
+                        withAlpha(0xFF32ADE6, RAINBOW_ALPHA),
+                        withAlpha(0xFF5E5CE6, RAINBOW_ALPHA),
+                        withAlpha(0xFFAF52DE, RAINBOW_ALPHA)
+                }));
+        card.addView(rainbow, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        LinearLayout box = new LinearLayout(activity);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER_HORIZONTAL);
+        box.setPadding(dp(density, 16), dp(density, 16), dp(density, 16), dp(density, 16));
 
         ImageView logo = new ImageView(activity);
         logo.setImageResource(R.mipmap.ic_launcher);
@@ -144,7 +167,9 @@ public final class UpdateCardDialog {
         actionParams.topMargin = dp(density, 8);
         box.addView(action, actionParams);
 
-        root.addView(box, new FrameLayout.LayoutParams(
+        card.addView(box, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(card, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         dialog.setContentView(root);
 
@@ -295,6 +320,10 @@ public final class UpdateCardDialog {
         action.setText(R.string.da_update_retry);
         action.setVisibility(View.VISIBLE);
         action.setOnClickListener(v -> retry.run());
+    }
+
+    private static int withAlpha(int color, int alpha) {
+        return Color.argb(alpha, Color.red(color), Color.green(color), Color.blue(color));
     }
 
     private static int accentColor(AppCompatActivity activity) {

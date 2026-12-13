@@ -20,4 +20,5 @@
     <string name="da_update_err_bad_manifest">ملف التحديث غير صالح</string>
     <string name="da_update_err_empty">استجابة فارغة من الخادم</string>
     <string name="da_update_err_unknown">تعذّر التحقق من التحديث</string>
+    <string name="da_update_auto_off_note">التحقق التلقائي متوقف — لن يظهر التحديث عند فتح التطبيق</string>
 </resources>

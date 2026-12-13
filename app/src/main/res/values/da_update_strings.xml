@@ -3,4 +3,14 @@
 <resources>
     <string name="da_update_title">تحديث متوفر %1$s</string>
     <string name="da_update_install">تحديث</string>
+    <string name="da_update_label">تحديث</string>
+    <string name="da_update_percent">%1$d%%</string>
+    <string name="da_update_installing">جارٍ التثبيت…</string>
+    <string name="da_update_perm_needed">اسمح بتثبيت التطبيقات من DA Manger لإكمال التحديث</string>
+    <string name="da_update_open_settings">فتح الإعدادات</string>
+    <string name="da_update_retry">إعادة المحاولة</string>
+    <string name="da_update_err_download">تعذّر تنزيل التحديث. تحقّق من الاتصال وأعد المحاولة.</string>
+    <string name="da_update_err_hash">ملف التحديث تالف (بصمة غير مطابقة). أعد المحاولة.</string>
+    <string name="da_update_err_file_missing">ملف التحديث غير موجود. أعد التنزيل.</string>
+    <string name="da_update_err_install">تعذّر فتح المثبّت. أعد المحاولة.</string>
 </resources>

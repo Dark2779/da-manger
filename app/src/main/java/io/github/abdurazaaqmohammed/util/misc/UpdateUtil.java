@@ -3,11 +3,14 @@ package io.github.abdurazaaqmohammed.util.misc;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkInfo;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 
-import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.preference.PreferenceManager;
 
@@ -16,35 +19,31 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.net.ConnectException;
 import java.net.HttpURLConnection;
+import java.net.SocketTimeoutException;
 import java.net.URL;
+import java.net.UnknownHostException;
 
+import org.json.JSONException;
 import org.json.JSONObject;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 
 /**
- * App update check against the DA Manger update manifest, which lives next to
- * the APKs on the project's own storage:
+ * App update check against the DA Manger update manifest.
  *
- * <pre>
- * {
- *   "version": "1.0.0",
- *   "versionCode": 18,
- *   "apk": "https://.../DA-Manger-1.0.0.apk",
- *   "sha256": "...",
- *   "changelog": "...",
- *   "published": "2026-12-13T17:03:00+02:00"
- * }
- * </pre>
+ * Two hosts serve the same JSON: the project's own storage and a raw GitHub
+ * mirror on the delivery branch, so one unreachable host does not end the
+ * check. Failures are reported with the real reason (no network, HTTP status,
+ * timeout, invalid JSON) instead of one generic "check your connection".
  *
- * The comparison is on versionCode, never on versionName, so a build can carry
- * a lower display version and still update over a higher one. The check runs on
- * launch; when a newer build exists the card downloads it straight away and
- * installs it. A failed or offline check stays silent unless the user asked.
+ * The comparison is on versionCode, never on versionName.
  */
 public class UpdateUtil {
+
+    private static final String TAG = "DAUpdate";
 
     public static final String PREF_LAST_VER_CHECKED = "lastVerChecked";
     public static final String PREF_DOWNLOAD_ID = "downloadId";
@@ -53,42 +52,151 @@ public class UpdateUtil {
     public static final String UPDATE_MANIFEST_URL =
             "https://lywkdnkmsbsiqfcbwotd.supabase.co/storage/v1/object/public/app-updates/damanger-fork/update.json";
 
-    private static final int CONNECT_TIMEOUT_MS = 8000;
-    private static final int READ_TIMEOUT_MS = 8000;
+    /** The same JSON, served by a second host. */
+    public static final String UPDATE_MANIFEST_MIRROR =
+            "https://raw.githubusercontent.com/Dark2779/da-manger/apk-bridge/update.json";
+
+    /** Where the APK itself is mirrored when the primary download fails. */
+    public static final String UPDATE_APK_MIRROR_PREFIX =
+            "https://raw.githubusercontent.com/Dark2779/da-manger/apk-bridge/";
+
+    private static final int CONNECT_TIMEOUT_MS = 12000;
+    private static final int READ_TIMEOUT_MS = 15000;
     private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
+
+    /** Why a fetch failed, in the terms the card shows the user. */
+    public enum Failure { NONE, NO_NETWORK, TIMEOUT, HTTP, INVALID, EMPTY, OTHER }
+
+    private static final class Result {
+        JSONObject json;
+        Failure failure = Failure.OTHER;
+        int httpCode;
+    }
 
     public static void checkForUpdates(boolean toast, AppCompatActivity context) {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
         String lastVerChecked = prefs.getString(PREF_LAST_VER_CHECKED, null);
         AppExecutors.io().execute(() -> {
-            JSONObject manifest;
-            try {
-                manifest = new JSONObject(read(getHttpURLConnection()));
-            } catch (Exception e) {
-                // Offline or the manifest is unreachable: stay quiet unless the user asked.
-                if (toast) MAIN_HANDLER.post(() -> Extensions.showMessage(context, R.string.failed_to_check_for_update));
+            if (!hasNetwork(context)) {
+                Log.w(TAG, "check skipped: no active network");
+                if (toast) MAIN_HANDLER.post(() -> Extensions.showMessage(context, R.string.da_update_err_no_network));
                 return;
             }
 
+            Result result = fetch(UPDATE_MANIFEST_URL);
+            if (result.json == null) {
+                Log.w(TAG, "primary manifest failed: " + result.failure + " http=" + result.httpCode);
+                Result mirror = fetch(UPDATE_MANIFEST_MIRROR);
+                if (mirror.json != null) {
+                    Log.i(TAG, "manifest served by the GitHub mirror");
+                    result = mirror;
+                } else {
+                    Log.w(TAG, "mirror manifest failed: " + mirror.failure + " http=" + mirror.httpCode);
+                }
+            }
+
+            if (result.json == null) {
+                final Result failed = result;
+                if (toast) MAIN_HANDLER.post(() -> Extensions.showMessage(context, failureMessage(context, failed)));
+                return;
+            }
+
+            JSONObject manifest = result.json;
             int latestCode = manifest.optInt("versionCode", 0);
             String version = manifest.optString("version", "").trim();
             String apkUrl = manifest.optString("apk", "").trim();
             String sha256 = manifest.optString("sha256", "").trim();
 
             if (latestCode <= 0 || apkUrl.isEmpty() || version.isEmpty()) {
-                if (toast) MAIN_HANDLER.post(() -> Extensions.showMessage(context, R.string.no_update_found));
+                Log.w(TAG, "manifest is missing fields: code=" + latestCode + " version=" + version);
+                if (toast) MAIN_HANDLER.post(() -> Extensions.showMessage(context, R.string.da_update_err_bad_manifest));
                 return;
             }
             if (latestCode <= installedVersionCode(context)) {
+                Log.i(TAG, "up to date: installed " + installedVersionCode(context) + " latest " + latestCode);
                 if (toast) MAIN_HANDLER.post(() -> Extensions.showMessage(context, R.string.no_update_found));
                 return;
             }
             if (!toast && version.equals(lastVerChecked)) return;
 
             String filename = "DA-Manger-" + version + ".apk";
+            Log.i(TAG, "update found: " + version + " (" + latestCode + ")");
             MAIN_HANDLER.post(() -> io.github.abdurazaaqmohammed.ui.common.UpdateCardDialog
                     .show(context, version, apkUrl, filename, sha256));
         });
+    }
+
+    private static String failureMessage(Context context, Result result) {
+        switch (result.failure) {
+            case NO_NETWORK:
+                return context.getString(R.string.da_update_err_no_network);
+            case TIMEOUT:
+                return context.getString(R.string.da_update_err_timeout);
+            case HTTP:
+                return context.getString(R.string.da_update_err_http, result.httpCode);
+            case INVALID:
+                return context.getString(R.string.da_update_err_bad_manifest);
+            case EMPTY:
+                return context.getString(R.string.da_update_err_empty);
+            default:
+                return context.getString(R.string.da_update_err_unknown);
+        }
+    }
+
+    private static boolean hasNetwork(Context context) {
+        try {
+            ConnectivityManager cm = (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm == null) return true;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                Network active = cm.getActiveNetwork();
+                return active != null;
+            }
+            NetworkInfo info = cm.getActiveNetworkInfo();
+            return info != null && info.isConnected();
+        } catch (Exception e) {
+            return true;
+        }
+    }
+
+    private static Result fetch(String url) {
+        Result result = new Result();
+        HttpURLConnection conn = null;
+        try {
+            conn = (HttpURLConnection) new URL(url).openConnection();
+            conn.setRequestMethod("GET");
+            conn.setInstanceFollowRedirects(true);
+            conn.setConnectTimeout(CONNECT_TIMEOUT_MS);
+            conn.setReadTimeout(READ_TIMEOUT_MS);
+            conn.setRequestProperty("Accept", "application/json");
+            conn.setRequestProperty("Cache-Control", "no-cache");
+            conn.setRequestProperty("User-Agent", "DA-Manger");
+            int code = conn.getResponseCode();
+            result.httpCode = code;
+            if (code < 200 || code >= 300) {
+                result.failure = Failure.HTTP;
+                Log.w(TAG, url + " -> HTTP " + code);
+                return result;
+            }
+            String body = read(conn);
+            if (body == null || body.trim().isEmpty()) {
+                result.failure = Failure.EMPTY;
+                return result;
+            }
+            result.json = new JSONObject(body);
+            result.failure = Failure.NONE;
+            return result;
+        } catch (SocketTimeoutException e) {
+            result.failure = Failure.TIMEOUT;
+        } catch (UnknownHostException | ConnectException e) {
+            result.failure = Failure.NO_NETWORK;
+        } catch (JSONException e) {
+            result.failure = Failure.INVALID;
+        } catch (Exception e) {
+            result.failure = Failure.OTHER;
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+        return result;
     }
 
     /** Download id of the update that is being fetched right now, -1 when none. */
@@ -123,20 +231,6 @@ public class UpdateUtil {
             String line;
             while ((line = reader.readLine()) != null) sb.append(line);
             return sb.toString();
-        } finally {
-            conn.disconnect();
         }
-    }
-
-    @NonNull
-    private static HttpURLConnection getHttpURLConnection() throws IOException {
-        HttpURLConnection conn = (HttpURLConnection) new URL(UPDATE_MANIFEST_URL).openConnection();
-        conn.setRequestMethod("GET");
-        conn.setConnectTimeout(CONNECT_TIMEOUT_MS);
-        conn.setReadTimeout(READ_TIMEOUT_MS);
-        conn.setRequestProperty("User-Agent",
-                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36 Edg/128.0.0.0");
-        conn.setRequestProperty("Accept", "application/json");
-        return conn;
     }
 }

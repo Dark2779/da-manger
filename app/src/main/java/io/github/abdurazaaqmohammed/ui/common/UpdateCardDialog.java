@@ -149,6 +149,7 @@ public final class UpdateCardDialog {
             window.setAttributes(lp);
         }
         dialog.setCanceledOnTouchOutside(true);
+        dialog.setOnDismissListener(d -> UpdateUtil.cardShowing = false);
         dialog.show();
 
         final Handler handler = new Handler(Looper.getMainLooper());

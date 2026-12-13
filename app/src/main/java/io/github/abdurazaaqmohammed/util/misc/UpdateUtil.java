@@ -3,11 +3,9 @@ package io.github.abdurazaaqmohammed.util.misc;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
-import android.content.res.Resources;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
-import android.text.TextUtils;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
@@ -32,23 +30,25 @@ import io.github.codehasan.colorpicker.extensions.Extensions;
  *
  * <pre>
  * {
- *   "version": "1.1.5",
- *   "versionCode": 15,
- *   "apk": "https://.../DA-Manger-1.1.5.apk",
+ *   "version": "1.0.0",
+ *   "versionCode": 18,
+ *   "apk": "https://.../DA-Manger-1.0.0.apk",
  *   "sha256": "...",
- *   "changelog": "…",
- *   "published": "2026-12-13"
+ *   "changelog": "...",
+ *   "published": "2026-12-13T17:03:00+02:00"
  * }
  * </pre>
  *
- * The download itself still goes through DownloadManager, and UpdateController
- * hands the finished file to the installer. A failed or offline check is silent
- * unless the user asked for it, and nothing here blocks the UI.
+ * The comparison is on versionCode, never on versionName, so a build can carry
+ * a lower display version and still update over a higher one. The check runs on
+ * launch; when a newer build exists the card downloads it straight away and
+ * installs it. A failed or offline check stays silent unless the user asked.
  */
 public class UpdateUtil {
 
     public static final String PREF_LAST_VER_CHECKED = "lastVerChecked";
     public static final String PREF_DOWNLOAD_ID = "downloadId";
+    public static final String PREF_PENDING_DOWNLOAD_ID = "pendingUpdateDownloadId";
 
     public static final String UPDATE_MANIFEST_URL =
             "https://lywkdnkmsbsiqfcbwotd.supabase.co/storage/v1/object/public/app-updates/damanger-fork/update.json";
@@ -58,7 +58,6 @@ public class UpdateUtil {
     private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
 
     public static void checkForUpdates(boolean toast, AppCompatActivity context) {
-        Resources rss = context.getResources();
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
         String lastVerChecked = prefs.getString(PREF_LAST_VER_CHECKED, null);
         AppExecutors.io().execute(() -> {
@@ -74,7 +73,7 @@ public class UpdateUtil {
             int latestCode = manifest.optInt("versionCode", 0);
             String version = manifest.optString("version", "").trim();
             String apkUrl = manifest.optString("apk", "").trim();
-            String changelog = manifest.optString("changelog", "");
+            String sha256 = manifest.optString("sha256", "").trim();
 
             if (latestCode <= 0 || apkUrl.isEmpty() || version.isEmpty()) {
                 if (toast) MAIN_HANDLER.post(() -> Extensions.showMessage(context, R.string.no_update_found));
@@ -88,12 +87,23 @@ public class UpdateUtil {
 
             String filename = "DA-Manger-" + version + ".apk";
             MAIN_HANDLER.post(() -> io.github.abdurazaaqmohammed.ui.common.UpdateCardDialog
-                    .show(context, version, changelog, apkUrl, filename));
+                    .show(context, version, apkUrl, filename, sha256));
         });
     }
 
+    /** Download id of the update that is being fetched right now, -1 when none. */
+    public static long getPendingDownloadId(Context context) {
+        return PreferenceManager.getDefaultSharedPreferences(context)
+                .getLong(PREF_PENDING_DOWNLOAD_ID, -1L);
+    }
+
+    public static void setPendingDownloadId(Context context, long id) {
+        PreferenceManager.getDefaultSharedPreferences(context).edit()
+                .putLong(PREF_PENDING_DOWNLOAD_ID, id).apply();
+    }
+
     /** versionCode of the running app, 0 when it cannot be read. */
-    private static int installedVersionCode(Context context) {
+    public static int installedVersionCode(Context context) {
         try {
             PackageInfo info = context.getPackageManager().getPackageInfo(context.getPackageName(), 0);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {

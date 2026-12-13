@@ -1,24 +1,37 @@
 package io.github.abdurazaaqmohammed.util.misc;
 
-import android.app.DownloadManager;
 import android.content.Context;
-import android.database.Cursor;
-import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
+import java.net.ConnectException;
+import java.net.HttpURLConnection;
+import java.net.SocketTimeoutException;
+import java.net.URL;
+import java.net.UnknownHostException;
 import java.security.MessageDigest;
 
 /**
- * Downloads the update APK with DownloadManager into the app's own external
- * files directory (no storage permission needed, and inside the FileProvider
- * paths), reports progress to the caller, checks the sha256 from the manifest
- * and hands back a readable File for the installer.
+ * Downloads the update APK inside the app and reports what actually happened.
+ *
+ * This used to hand the download to DownloadManager and point it at the app's
+ * external files directory. On Android 11+ DownloadManager is a separate
+ * provider process and some devices refuse to write into another app's
+ * Android/data tree, so the download failed before it began and every failure
+ * looked the same to the user. Downloading it ourselves into the app's own
+ * cache directory removes that dependency, keeps the bytes private, and gives
+ * one precise reason for each failure: no connection, timeout, HTTP status,
+ * no space, or a hash that does not match.
  */
 public final class UpdateInstaller {
+
+    private static final String TAG = "DAUpdate";
 
     public interface Listener {
         /** Called on the main thread, 0..100. */
@@ -27,109 +40,109 @@ public final class UpdateInstaller {
         /** Called on the main thread once the APK is on disk and the hash matches. */
         void onReady(File apk);
 
-        /** Called on the main thread with a short machine-readable reason. */
+        /** Called on the main thread with a short reason key the card translates. */
         void onError(String reason);
     }
 
     private static final String SUBDIR = "updates";
-    private static final long POLL_MS = 400L;
+    private static final int CONNECT_TIMEOUT_MS = 15000;
+    private static final int READ_TIMEOUT_MS = 20000;
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
     private UpdateInstaller() {
     }
 
     public static File apkFile(Context context, String fileName) {
-        File dir = context.getExternalFilesDir(SUBDIR);
-        if (dir == null) dir = new File(context.getFilesDir(), SUBDIR);
+        File dir = new File(context.getCacheDir(), SUBDIR);
         if (!dir.exists()) dir.mkdirs();
         return new File(dir, fileName);
     }
 
-    public static long start(Context context, String apkUrl, String fileName) {
-        File target = apkFile(context, fileName);
-        if (target.exists()) target.delete();
-        DownloadManager.Request request = new DownloadManager.Request(Uri.parse(apkUrl))
-                .setTitle(fileName)
-                .setDescription(fileName)
-                .setMimeType("application/vnd.android.package-archive")
-                .setDestinationInExternalFilesDir(context, null, SUBDIR + "/" + fileName)
-                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_HIDDEN);
-        long id = ((DownloadManager) context.getSystemService(Context.DOWNLOAD_SERVICE)).enqueue(request);
-        UpdateUtil.setPendingDownloadId(context, id);
-        return id;
-    }
-
-    public static void poll(final Context context, final long downloadId,
-                            final String expectedSha256, final Listener listener) {
-        final DownloadManager dm = (DownloadManager) context.getSystemService(Context.DOWNLOAD_SERVICE);
-        MAIN.postDelayed(new Runnable() {
-            @Override
-            public void run() {
-                DownloadManager.Query query = new DownloadManager.Query().setFilterById(downloadId);
-                Cursor cursor = null;
-                try {
-                    cursor = dm.query(query);
-                    if (cursor == null || !cursor.moveToFirst()) {
-                        fail(listener, "download_lost");
-                        return;
-                    }
-                    int status = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
-                    long done = cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
-                    long total = cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES));
-                    if (status == DownloadManager.STATUS_SUCCESSFUL) {
-                        listener.onProgress(100);
-                        String local = cursor.getString(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_LOCAL_URI));
-                        deliver(local, expectedSha256, listener);
-                        return;
-                    }
-                    if (status == DownloadManager.STATUS_FAILED) {
-                        int reason = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON));
-                        fail(listener, "download_failed_" + reason);
-                        return;
-                    }
-                    int percent = total > 0 ? (int) (done * 100L / total) : 0;
-                    listener.onProgress(Math.max(0, Math.min(percent, 99)));
-                    MAIN.postDelayed(this, POLL_MS);
-                } catch (Exception e) {
-                    fail(listener, "download_query_failed");
-                } finally {
-                    if (cursor != null) cursor.close();
+    /** Downloads url into the app cache. Returns nothing; the listener drives the UI. */
+    public static void start(final Context context, final String url, final String fileName,
+                             final String expectedSha256, final Listener listener) {
+        final File target = apkFile(context, fileName);
+        new Thread(() -> {
+            HttpURLConnection conn = null;
+            FileOutputStream out = null;
+            try {
+                if (target.exists() && !target.delete()) {
+                    MAIN.post(() -> listener.onError("file_error"));
+                    return;
                 }
-            }
-        }, POLL_MS);
-    }
-
-    private static void deliver(String localUri, final String expectedSha256, final Listener listener) {
-        File file = null;
-        if (localUri != null && localUri.startsWith("file:")) {
-            file = new File(Uri.parse(localUri).getPath());
-        }
-        if (file == null || !file.isFile()) {
-            fail(listener, "file_missing");
-            return;
-        }
-        final File apk = file;
-        if (expectedSha256 == null || expectedSha256.trim().isEmpty()) {
-            listener.onReady(apk);
-            return;
-        }
-        new Thread(new Runnable() {
-            @Override
-            public void run() {
-                final boolean ok = expectedSha256.trim().equalsIgnoreCase(sha256(apk));
-                MAIN.post(new Runnable() {
-                    @Override
-                    public void run() {
-                        if (ok) listener.onReady(apk);
-                        else fail(listener, "hash_mismatch");
+                conn = (HttpURLConnection) new URL(url).openConnection();
+                conn.setRequestMethod("GET");
+                conn.setInstanceFollowRedirects(true);
+                conn.setConnectTimeout(CONNECT_TIMEOUT_MS);
+                conn.setReadTimeout(READ_TIMEOUT_MS);
+                conn.setRequestProperty("Accept", "application/vnd.android.package-archive,*/*");
+                conn.setRequestProperty("User-Agent", "DA-Manger");
+                int code = conn.getResponseCode();
+                if (code < 200 || code >= 300) {
+                    Log.w(TAG, "apk download -> HTTP " + code + " from " + url);
+                    MAIN.post(() -> listener.onError("http:" + code));
+                    return;
+                }
+                long total = conn.getContentLengthLong();
+                InputStream in = conn.getInputStream();
+                out = new FileOutputStream(target);
+                byte[] buffer = new byte[64 * 1024];
+                long done = 0L;
+                int lastPercent = -1;
+                int read;
+                while ((read = in.read(buffer)) != -1) {
+                    out.write(buffer, 0, read);
+                    done += read;
+                    if (total > 0) {
+                        final int percent = (int) (done * 100L / total);
+                        if (percent != lastPercent) {
+                            lastPercent = percent;
+                            MAIN.post(() -> listener.onProgress(Math.min(percent, 99)));
+                        }
                     }
-                });
-            }
-        }, "da-update-hash").start();
-    }
+                }
+                out.flush();
+                out.close();
+                out = null;
+                in.close();
 
-    private static void fail(Listener listener, String reason) {
-        listener.onError(reason);
+                if (total > 0 && target.length() != total) {
+                    Log.w(TAG, "short download: " + target.length() + " of " + total);
+                    MAIN.post(() -> listener.onError("incomplete"));
+                    return;
+                }
+                if (expectedSha256 != null && !expectedSha256.trim().isEmpty()
+                        && !expectedSha256.trim().equalsIgnoreCase(sha256(target))) {
+                    Log.w(TAG, "sha256 mismatch for " + fileName);
+                    MAIN.post(() -> listener.onError("hash_mismatch"));
+                    return;
+                }
+                MAIN.post(() -> {
+                    listener.onProgress(100);
+                    listener.onReady(target);
+                });
+            } catch (SocketTimeoutException e) {
+                Log.w(TAG, "apk download timed out");
+                MAIN.post(() -> listener.onError("timeout"));
+            } catch (UnknownHostException | ConnectException e) {
+                Log.w(TAG, "apk download: no connection (" + e.getClass().getSimpleName() + ")");
+                MAIN.post(() -> listener.onError("no_network"));
+            } catch (IOException e) {
+                Log.w(TAG, "apk download failed: " + e);
+                MAIN.post(() -> listener.onError("io"));
+            } catch (Exception e) {
+                Log.w(TAG, "apk download failed: " + e);
+                MAIN.post(() -> listener.onError("other"));
+            } finally {
+                if (out != null) {
+                    try {
+                        out.close();
+                    } catch (IOException ignored) {
+                    }
+                }
+                if (conn != null) conn.disconnect();
+            }
+        }, "da-update-download").start();
     }
 
     public static String sha256(File file) {

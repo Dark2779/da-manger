@@ -9,8 +9,15 @@
     <string name="da_update_perm_needed">اسمح بتثبيت التطبيقات من DA Manger لإكمال التحديث</string>
     <string name="da_update_open_settings">فتح الإعدادات</string>
     <string name="da_update_retry">إعادة المحاولة</string>
-    <string name="da_update_err_download">تعذّر تنزيل التحديث. تحقّق من الاتصال وأعد المحاولة.</string>
-    <string name="da_update_err_hash">ملف التحديث تالف (بصمة غير مطابقة). أعد المحاولة.</string>
-    <string name="da_update_err_file_missing">ملف التحديث غير موجود. أعد التنزيل.</string>
-    <string name="da_update_err_install">تعذّر فتح المثبّت. أعد المحاولة.</string>
+    <string name="da_update_err_download">تعذّر تنزيل ملف التحديث</string>
+    <string name="da_update_err_hash">ملف التحديث تالف (بصمة غير مطابقة)</string>
+    <string name="da_update_err_file_missing">ملف التحديث غير مكتمل</string>
+    <string name="da_update_err_install">تعذّر فتح المثبّت</string>
+    <string name="da_update_err_no_network">لا يوجد اتصال بالإنترنت</string>
+    <string name="da_update_err_timeout">انتهت مهلة الاتصال بالخادم</string>
+    <string name="da_update_err_http">الخادم رد بخطأ %1$d</string>
+    <string name="da_update_err_http_download">فشل تنزيل الملف من الخادم</string>
+    <string name="da_update_err_bad_manifest">ملف التحديث غير صالح</string>
+    <string name="da_update_err_empty">استجابة فارغة من الخادم</string>
+    <string name="da_update_err_unknown">تعذّر التحقق من التحديث</string>
 </resources>

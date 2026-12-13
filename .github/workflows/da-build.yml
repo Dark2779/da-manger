@@ -1,0 +1,88 @@
+# DA Manger build: signs the full release APK with our own keystore.
+# Manual only. Leaves the upstream workflows (android.yml, ci.yml) untouched.
+name: DA Manger Build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Decode signing keystore
+        env:
+          RELEASE_KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$RELEASE_KEYSTORE_B64" ]; then
+            echo "RELEASE_KEYSTORE_B64 secret is missing" >&2
+            exit 1
+          fi
+          printf '%s' "$RELEASE_KEYSTORE_B64" | base64 -d > app/da-release.jks
+          ls -l app/da-release.jks
+
+      - name: Grant execute permission
+        run: chmod +x gradlew
+
+      - name: Patch incompatible Material attribute
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          old = "android.R.attr.colorPrimaryContainer"
+          new = "com.google.android.material.R.attr.colorPrimary"
+
+          count = 0
+          for path in Path(".").rglob("*.java"):
+              source = path.read_text()
+              updated = source.replace(old, new)
+              if updated != source:
+                  path.write_text(updated)
+                  count += source.count(old)
+                  print(f"Patched: {path}")
+
+          print(f"Total replacements: {count}")
+          PY
+
+      - name: Build signed APK
+        env:
+          RELEASE_STORE_FILE: da-release.jks
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: ./gradlew assembleFullRelease
+
+      - name: Check signature, size and checksum
+        run: |
+          set -e
+          mapfile -t apks < <(find app/build/outputs/apk -type f -name '*.apk' | sort)
+          if (( ${#apks[@]} == 0 )); then
+            echo "No APK files were produced" >&2
+            exit 1
+          fi
+          AS="$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | tail -1)"
+          for apk in "${apks[@]}"; do
+            echo "== $apk"
+            ls -l "$apk"
+            sha256sum "$apk"
+            "$AS" verify --print-certs "$apk"
+          done
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: da-manger-apk
+          path: app/build/outputs/apk/**/*.apk
+          if-no-files-found: error

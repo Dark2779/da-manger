@@ -1949,7 +1949,7 @@ public class APKExtractorActivity extends BaseActivity {
         ArrayList<File> mergedFiles = new ArrayList<>();
 
         AppExecutors.io().execute(() -> {
-            String authority = "io.github.abdurazaaqmohammed.MPManager.provider";
+            String authority = io.github.abdurazaaqmohammed.feature.apk.InstallUtil.providerAuthority(this);
             for(int i : itemsToProcess) try {
                 AppInfo ai = getCurrentAdapter().filteredAppInfoList.get(i);
                 boolean split = ai.isSplit;
@@ -2051,7 +2051,7 @@ public class APKExtractorActivity extends BaseActivity {
                         if (files != null) {
                             for (File f : files) {
                                 if (f.isFile() && f.getName().endsWith(".apk")) {
-                                    fileUris.add(FileProvider.getUriForFile(this, "io.github.abdurazaaqmohammed.MPManager.provider", f));
+                                    fileUris.add(FileProvider.getUriForFile(this, io.github.abdurazaaqmohammed.feature.apk.InstallUtil.providerAuthority(this), f));
                                 }
                             }
                         }
@@ -2103,7 +2103,7 @@ public class APKExtractorActivity extends BaseActivity {
                     .setType("application/vnd.android.package-archive")
                     .putParcelableArrayListExtra(Intent.EXTRA_STREAM, fileUris);
         } else {
-            Uri u = FileProvider.getUriForFile(this, "io.github.abdurazaaqmohammed.MPManager.provider", single);
+            Uri u = FileProvider.getUriForFile(this, io.github.abdurazaaqmohammed.feature.apk.InstallUtil.providerAuthority(this), single);
             intent = new Intent(Intent.ACTION_SEND)
                     .setType("application/vnd.android.package-archive")
                     .putExtra(Intent.EXTRA_STREAM, u);
@@ -2152,4 +2152,4 @@ public class APKExtractorActivity extends BaseActivity {
     private AppRecyclerViewAdapter getCurrentAdapter() {
         return appAdapter[system ? 1 : 0];
     }
-}
+                        }

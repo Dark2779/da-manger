@@ -174,7 +174,7 @@ public final class CfgDialog {
         if (TextUtils.isEmpty(text)) return;
         ClipboardManager cm = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
         if (cm != null) {
-            cm.setPrimaryClip(ClipData.newPlainText("MP Manager", text));
+            cm.setPrimaryClip(ClipData.newPlainText("DA Manger", text));
             Toast.makeText(context, R.string.copied, Toast.LENGTH_SHORT).show();
         }
     }

@@ -93,6 +93,17 @@ public class UIHelper {
                 }
             });
         }
+        View telegramChat = aboutView.findViewById(R.id.aboutTelegramChat);
+        if (telegramChat != null) {
+            telegramChat.setOnClickListener(v -> {
+                String chat = context.getString(R.string.da_about_telegram_chat_user).trim();
+                if (chat.isEmpty()) return;
+                try {
+                    context.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/" + chat)));
+                } catch (Exception ignored) {
+                }
+            });
+        }
         AlertDialog aboutDialog = new MaterialAlertDialogBuilder(context)
                 .setPositiveButton(context.getString(R.string.close), null)
                 .setView(aboutView)

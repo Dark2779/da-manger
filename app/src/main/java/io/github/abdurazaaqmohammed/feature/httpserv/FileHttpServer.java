@@ -609,7 +609,7 @@ public final class FileHttpServer implements Closeable {
                 .append("<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">")
                 .append("<title>").append(escape("Index of " + displayPath)).append("</title>")
                 .append(PAGE_STYLE).append("</head><body><main>")
-                .append("<h1>MP Manager HTTP File Server</h1>")
+                .append("<h1>DA Manger HTTP File Server</h1>")
                 .append("<p class=\"path\">").append(escape(displayPath)).append("</p>")
                 .append("<p class=\"hint\">")
                 .append(writable
@@ -663,8 +663,8 @@ public final class FileHttpServer implements Closeable {
     private static String loginPage() {
         return "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">"
                 + "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
-                + "<title>MP Manager HTTP File Server</title>" + PAGE_STYLE
-                + "</head><body><main class=\"login\"><h1>MP Manager</h1>"
+                + "<title>DA Manger HTTP File Server</title>" + PAGE_STYLE
+                + "</head><body><main class=\"login\"><h1>DA Manger</h1>"
                 + "<p>Enter the PIN shown in the app to browse the shared folder.</p>"
                 + "<form method=\"get\" action=\"/\"><label for=\"pin\">PIN</label>"
                 + "<input id=\"pin\" name=\"pin\" type=\"password\" inputmode=\"numeric\" "
@@ -700,7 +700,7 @@ public final class FileHttpServer implements Closeable {
         head.append("Cache-Control: no-store\r\n");
         head.append("X-Content-Type-Options: nosniff\r\n");
         head.append("Referrer-Policy: no-referrer\r\n");
-        head.append("Server: MP-Manager\r\n");
+        head.append("Server: DA-Manger\r\n");
         head.append("Connection: close\r\n");
         if (ranges) head.append("Accept-Ranges: bytes\r\n");
         if (extraHeaders != null) {

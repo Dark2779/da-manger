@@ -83,7 +83,7 @@ B：%2$s</string>
     <string name="native_re_pseudocode_note">伪代码由反汇编重建，并非反编译器输出。</string>
     <string name="re_native_continue_without">使用备用解码继续</string>
     <string name="re_native_download_failed">原生库下载失败。已改用内置解码器继续；重新打开文件可再次尝试。</string>
-    <string name="re_native_download_message">完整反汇编与反编译需要 Capstone 和 Ghidra 原生库（约 %1$s MB 下载），将从 MP-Manager GitHub 发布下载一次。不下载时将使用内置 Java 解码器继续分析。</string>
+    <string name="re_native_download_message">完整反汇编与反编译需要 Capstone 和 Ghidra 原生库（约 %1$s MB 下载），将从 DA Manger GitHub 发布下载一次。不下载时将使用内置 Java 解码器继续分析。</string>
     <string name="re_native_download_title">下载原生库</string>
     <string name="native_re_reading_headers">正在读取头部…</string>
     <string name="native_re_reanalyze">重新分析</string>

@@ -36,7 +36,7 @@ public class AppLogs {
 
     public static File getLogsDir() {
         String defaultDir = new File(UiPrefs.appPathDir(appContext,
-                new File(Environment.getExternalStorageDirectory(), "MP Manager").getPath()), "logs").getPath();
+                new File(Environment.getExternalStorageDirectory(), "DA Manger").getPath()), "logs").getPath();
         File dir = new File(UiPrefs.logsDir(appContext, defaultDir));
         dir.mkdirs();
         return dir;
@@ -59,7 +59,7 @@ public class AppLogs {
             pw.flush();
 
             try (FileWriter fw = new FileWriter(out, false)) {
-                fw.write("MP Manager ");
+                fw.write("DA Manger ");
                 fw.write(getVersionName(context));
                 fw.write("\nSDK ");
                 fw.write(String.valueOf(Build.VERSION.SDK_INT));

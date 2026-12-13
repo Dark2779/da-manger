@@ -18,7 +18,7 @@
     <string name="property_partial">（部分）</string>
     <string name="recycle_bin_move_failed">无法将 %1$s 移入回收站，后续项将不会继续处理。</string>
     <string name="shortcut_app_icon_added">已添加到应用图标快捷方式</string>
-    <string name="shortcut_app_icon_description">长按启动器中的 MP Manager 图标即可看到此快捷方式。</string>
+    <string name="shortcut_app_icon_description">长按启动器中的 DA Manger 图标即可看到此快捷方式。</string>
     <string name="shortcut_background_color">背景颜色</string>
     <string name="shortcut_background_enabled">使用背景</string>
     <string name="shortcut_choose_icon">选择文件类型图标</string>
@@ -54,7 +54,7 @@
     <string name="shortcut_icon_video">视频</string>
     <string name="shortcut_icon_xml">XML</string>
     <string name="shortcut_image_failed">无法加载此图片</string>
-    <string name="shortcut_image_file_picker">MP Manager 文件选择器</string>
+    <string name="shortcut_image_file_picker">DA Manger 文件选择器</string>
     <string name="shortcut_image_system_picker">系统图片选择器</string>
     <string name="shortcut_launcher_description">在启动器主屏幕创建一个独立快捷方式。</string>
     <string name="shortcut_limit_reached">已达到启动器快捷方式数量上限，或系统禁用了快捷方式。</string>

@@ -85,7 +85,7 @@ public final class LanTransferServer implements AutoCloseable {
             throw new IllegalArgumentException("PIN must have at least 4 characters");
         }
         this.incomingDir = incomingDir;
-        this.deviceName = deviceName == null ? "MP Manager" : deviceName;
+        this.deviceName = deviceName == null ? "DA Manger" : deviceName;
         this.pin = pin;
         this.requestedPort = port;
         this.linker = linker;

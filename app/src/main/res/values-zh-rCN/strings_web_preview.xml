@@ -43,7 +43,7 @@
     <string name="wp_import_archive_desc">检查 ZIP 内容、识别项目并安全预览</string>
     <string name="wp_import_folder">添加文件夹（SAF / 本地）</string>
     <string name="wp_import_folder_desc">选择完整项目目录，支持全部资源</string>
-    <string name="wp_import_folder_local">MP Manager 文件浏览器</string>
+    <string name="wp_import_folder_local">DA Manger 文件浏览器</string>
     <string name="wp_import_folder_saf">系统文件夹选择器（SAF）</string>
     <string name="wp_import_html_file">添加 HTML 文件</string>
     <string name="wp_import_html_file_desc">选择 .html 或 .htm 文件，自动识别同级资源</string>

@@ -1528,7 +1528,7 @@ public final class ThemeEditorDialog {
             textPaint.setColor(onPrimary);
             textPaint.setFakeBoldText(true);
             textPaint.setTextAlign(Paint.Align.LEFT);
-            canvas.drawText("MP-Manager", 12 * density,
+            canvas.drawText("DA Manger", 12 * density,
                     statusBar + appBar * 0.66f, textPaint);
 
             // List rows: one row per distinct per-type icon key so custom

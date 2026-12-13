@@ -74,7 +74,7 @@ public class TranslationExportDialog {
 
         // Set default output path to Downloads/MP Manager
         File downloadsDir = new File(Environment.getExternalStoragePublicDirectory(
-                Environment.DIRECTORY_DOWNLOADS), "MP Manager");
+                Environment.DIRECTORY_DOWNLOADS), "DA Manger");
         if (!downloadsDir.exists()) downloadsDir.mkdirs();
         outputPathInput.setText(downloadsDir.getAbsolutePath());
 

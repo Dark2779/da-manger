@@ -59,7 +59,7 @@ public final class BouncyCastleKeystoreGenerator {
         @NonNull public String storePass = "";
         @NonNull public String keyPass = "";
         public long validityDays = 365L * 25L;
-        @NonNull public String commonName = "MP Manager";
+        @NonNull public String commonName = "DA Manger";
         @Nullable public String organizationUnit;
         @Nullable public String organizationName;
         @Nullable public String localityName;

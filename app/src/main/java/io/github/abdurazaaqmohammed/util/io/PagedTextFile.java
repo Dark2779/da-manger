@@ -425,7 +425,7 @@ public final class PagedTextFile {
         File temp = new File(sessionDir, INFO_FILE + ".tmp");
         try (Writer writer = new OutputStreamWriter(
                 new BufferedOutputStream(new FileOutputStream(temp)), StandardCharsets.UTF_8)) {
-            props.store(writer, "MP Manager paged text session");
+            props.store(writer, "DA Manger paged text session");
         }
         if (!temp.renameTo(info)) {
             if (!info.delete() || !temp.renameTo(info)) {

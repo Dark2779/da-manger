@@ -112,7 +112,7 @@ public final class DocumentsProviderInjector {
      */
     public static File buildProviderDex(Context context, File workDir) throws IOException {
         String self = context.getApplicationInfo().sourceDir;
-        if (self == null) throw new IOException("Cannot locate MP-Manager's own APK");
+        if (self == null) throw new IOException("Cannot locate DA Manger's own APK");
         return buildProviderDex(new File(self), workDir);
     }
 
@@ -147,7 +147,7 @@ public final class DocumentsProviderInjector {
             if (PROVIDER_DESCRIPTOR.equals(classDef.getType())) hasOuter = true;
         }
         if (!hasOuter) {
-            throw new IOException(PROVIDER_CLASS + " is missing from MP-Manager's own dex");
+            throw new IOException(PROVIDER_CLASS + " is missing from DA Manger's own dex");
         }
         return found;
     }

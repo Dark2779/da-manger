@@ -29,7 +29,7 @@ public final class LanTransferNsd {
         if (nsd == null) return () -> {
         };
         NsdServiceInfo info = new NsdServiceInfo();
-        info.setServiceName(deviceName == null ? "MP Manager" : deviceName);
+        info.setServiceName(deviceName == null ? "DA Manger" : deviceName);
         info.setServiceType(LanTransferProtocol.SERVICE_TYPE);
         info.setPort(port);
         try {

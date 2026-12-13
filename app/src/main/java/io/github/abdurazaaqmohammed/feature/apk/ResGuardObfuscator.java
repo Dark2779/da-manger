@@ -176,7 +176,7 @@ public final class ResGuardObfuscator {
         Map<String, String> oldToNewPath = new LinkedHashMap<>();
         Map<String, String> newToOldPath = new HashMap<>();
         StringBuilder mapping = new StringBuilder();
-        mapping.append("# MP Manager AndResGuard-style Resource Mapping\n");
+        mapping.append("# DA Manger AndResGuard-style Resource Mapping\n");
         mapping.append("# format: ").append(MAPPING_FORMAT_V2).append('\n');
         if (packages.size() == 1) {
             String onlyPackage = safePackageName(packages.get(0).getName());

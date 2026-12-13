@@ -1119,7 +1119,7 @@
     <string name="installer_source_custom">بسته سفارشی…</string>
     <string name="installer_source_initiator">برنامه‌ای که این پرونده را هم‌رسانی کرد</string>
     <string name="installer_source_play">فروشگاه Google Play (جعل، نیازمند root/Shizuku)</string>
-    <string name="installer_source_self">خود برنامه (MP Manager)</string>
+    <string name="installer_source_self">خود برنامه (DA Manger)</string>
     <string name="installer_source_shell">شل (نیازمند root/Shizuku، برای HyperOS/MIUI)</string>
     <string name="instructions_query">پرس و جوی دستورالعمل</string>
     <string name="integer">عدد صحیح</string>
@@ -2414,7 +2414,7 @@
     <string name="wifi_current_connection">اتصال فعلی</string>
     <string name="wifi_data_usage">مصرف شبکه</string>
     <string name="wifi_export_failed">صادرات انجام نشد</string>
-    <string name="wifi_exported">به Download/MP Manager صادر شد</string>
+    <string name="wifi_exported">به Download/DA Manger صادر شد</string>
     <string name="wifi_grant_failed">مجوز اعطا نشد</string>
     <string name="wifi_grant_msg">دسترسی ریشه/روت پیدا شد. به این برنامه مجوز WRITE_SECURE_SETTINGS را اعطا کنید تا دفعه بعد DNS بتواند با یک ضربه تغییر کند؟</string>
     <string name="wifi_grant_title">اعطای مجوز WRITE_SECURE_SETTINGS</string>

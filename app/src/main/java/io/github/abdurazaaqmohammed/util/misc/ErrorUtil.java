@@ -237,7 +237,7 @@ public class ErrorUtil {
             modeLabel = WorkingModePrefs.get(context).label;
         } catch (Throwable ignored) {
         }
-        sb.append("MP Manager v").append(currentVer).append('\n')
+        sb.append("DA Manger v").append(currentVer).append('\n')
                 .append("Android ").append(Build.VERSION.RELEASE)
                 .append(" (SDK ").append(Build.VERSION.SDK_INT).append(")\n")
                 .append("Device: ").append(Build.MANUFACTURER).append(' ').append(Build.MODEL).append('\n')

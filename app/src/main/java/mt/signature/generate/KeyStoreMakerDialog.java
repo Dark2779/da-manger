@@ -425,7 +425,7 @@ public class KeyStoreMakerDialog extends DialogFragment {
         req.storePass = keyParam.storePass != null ? keyParam.storePass : "";
         req.keyPass = keyParam.keyPass != null ? keyParam.keyPass : "";
         req.validityDays = keyParam.days;
-        req.commonName = keyParam.commonName != null ? keyParam.commonName : "MP Manager";
+        req.commonName = keyParam.commonName != null ? keyParam.commonName : "DA Manger";
         req.organizationUnit = keyParam.organizationUnit;
         req.organizationName = keyParam.organizationName;
         req.localityName = keyParam.localityName;

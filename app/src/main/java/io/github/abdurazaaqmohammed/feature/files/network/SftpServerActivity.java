@@ -83,7 +83,7 @@ public final class SftpServerActivity extends BaseActivity {
         SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         portInput.setText(String.valueOf(prefs.getInt(PREF_PORT, 2222)));
         rootInput.setText(prefs.getString(PREF_ROOT, defaultRoot().getAbsolutePath()));
-        usernameInput.setText(prefs.getString(PREF_USERNAME, "mpmanager"));
+        usernameInput.setText(prefs.getString(PREF_USERNAME, "damanger"));
         if (SftpServerService.isActive()) {
             portInput.setText(String.valueOf(SftpServerService.getActivePort()));
             rootInput.setText(SftpServerService.getActiveRoot());

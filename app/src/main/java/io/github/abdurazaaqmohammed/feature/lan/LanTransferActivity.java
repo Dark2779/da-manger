@@ -847,7 +847,7 @@ public class LanTransferActivity extends BaseActivity {
     private String shortenedDeviceName() {
         String model = Build.MODEL == null ? "Android" : Build.MODEL.trim();
         if (model.isEmpty()) model = "Android";
-        return model + " (MP Manager)";
+        return model + " (DA Manger)";
     }
 
     private File sharedRoot() {

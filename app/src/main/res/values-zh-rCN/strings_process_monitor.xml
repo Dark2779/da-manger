@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="process_app_info_unavailable">此设备上无法打开应用信息</string>
-    <string name="process_cannot_stop_self">无法从 MP Manager 自身强停 MP Manager</string>
+    <string name="process_cannot_stop_self">无法从 DA Manger 自身强停 DA Manger</string>
     <string name="process_filter_all">可见</string>
     <string name="process_filter_system">系统</string>
     <string name="process_filter_user">用户</string>
@@ -21,5 +21,5 @@
     <string name="process_refresh">刷新</string>
     <string name="process_stopped_fail">停止 %1$s 失败</string>
     <string name="process_stopped_ok">已停止 %1$s</string>
-    <string name="process_visibility_notice">标准模式仅显示 MP Manager。Root 或 Shizuku 可展开完整进程列表。</string>
+    <string name="process_visibility_notice">标准模式仅显示 DA Manger。Root 或 Shizuku 可展开完整进程列表。</string>
 </resources>

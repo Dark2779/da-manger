@@ -2446,4 +2446,4 @@ public class SettingsController {
             });
         });
     }
-            }
+    }

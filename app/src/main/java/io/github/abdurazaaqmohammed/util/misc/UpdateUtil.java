@@ -1,28 +1,18 @@
 package io.github.abdurazaaqmohammed.util.misc;
 
-import static android.content.Context.DOWNLOAD_SERVICE;
-
-import android.app.DownloadManager;
 import android.content.Context;
-import android.content.DialogInterface;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.content.res.Resources;
-import android.net.Uri;
 import android.os.Build;
-import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.TextUtils;
-import android.util.DisplayMetrics;
 
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.preference.PreferenceManager;
 
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.google.android.material.textview.MaterialTextView;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -34,7 +24,6 @@ import java.net.URL;
 import org.json.JSONObject;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 
 /**
@@ -98,40 +87,8 @@ public class UpdateUtil {
             if (!toast && version.equals(lastVerChecked)) return;
 
             String filename = "DA-Manger-" + version + ".apk";
-            DisplayMetrics dm = rss.getDisplayMetrics();
-            MaterialTextView tv = new MaterialTextView(context);
-            tv.setMaxHeight(dm.heightPixels / 2);
-            tv.setText(TextUtils.isEmpty(changelog) ? rss.getString(R.string.new_ver, version) : changelog);
-            int p = (int) (16 * dm.density + 0.5f);
-            tv.setPadding(p, p, p, p);
-            tv.setTextIsSelectable(true);
-
-            MAIN_HANDLER.post(() -> {
-                AlertDialog alertDialog = new MaterialAlertDialogBuilder(context)
-                        .setTitle(rss.getString(R.string.da_update_title, version))
-                        .setView(tv)
-                        .setPositiveButton(rss.getString(R.string.da_update_install), (dialog, which) -> {
-                            DownloadManager.Request request = new DownloadManager.Request(Uri.parse(apkUrl))
-                                    .setTitle(filename).setDescription(filename)
-                                    .setMimeType("application/vnd.android.package-archive")
-                                    .setDestinationInExternalPublicDir(
-                                            Environment.DIRECTORY_DOWNLOADS, filename)
-                                    .setNotificationVisibility(
-                                            DownloadManager.Request.VISIBILITY_VISIBLE
-                                                    | DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-                            long downloadId = ((DownloadManager) context.getSystemService(DOWNLOAD_SERVICE)).enqueue(request);
-                            prefs.edit().putLong(PREF_DOWNLOAD_ID, downloadId).apply();
-                        })
-                        .setNegativeButton(rss.getString(android.R.string.cancel), null).create();
-                alertDialog.setOnDismissListener(dialog -> prefs.edit()
-                        .putString(PREF_LAST_VER_CHECKED, version).apply());
-                alertDialog.show();
-                DialogUtil.keepButtonsHorizontal(alertDialog);
-                alertDialog.getButton(DialogInterface.BUTTON_POSITIVE).setOnLongClickListener(v -> {
-                    Extensions.showMessage(context, apkUrl);
-                    return false;
-                });
-            });
+            MAIN_HANDLER.post(() -> io.github.abdurazaaqmohammed.ui.common.UpdateCardDialog
+                    .show(context, version, changelog, apkUrl, filename));
         });
     }
 

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- White folder silhouette for Android 13+ themed icons. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M34,32 H50 A3,3 0 0 1 53,35 V40 H34 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M32,38 H76 A6,6 0 0 1 82,44 V70 A6,6 0 0 1 76,76 H32 A6,6 0 0 1 26,70 V44 A6,6 0 0 1 32,38 Z" />
+    <path
+        android:fillColor="#000000"
+        android:pathData="M36,52 H72 A2,2 0 0 1 72,56 H36 A2,2 0 0 1 36,52 Z" />
+</vector>

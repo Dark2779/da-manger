@@ -1,0 +1,8 @@
+{
+  "version": "1.0.0",
+  "versionCode": 22,
+  "apk": "https://raw.githubusercontent.com/Dark2779/da-manger/apk-bridge/DA-Manger.apk",
+  "sha256": "a6bb2a20b04dca2bba02c6a35a003873da2e8ddce5dd7bfa440b19a8b467af87",
+  "changelog": "نسخة 1.0.0 — إصلاح التحديث: التنزيل يتم داخل التطبيق مع شريط تقدّم، والتحقق من البصمة، ورسالة واضحة بالسبب الحقيقي عند أي فشل، مع رابط بديل تلقائي.",
+  "published": "2026-12-13T17:57:00+02:00"
+}

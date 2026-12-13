@@ -55,6 +55,7 @@ public class UpdateUtil {
 
     /** One check at a time, and never a second card on top of a card. */
     private static volatile boolean checkInFlight = false;
+    private static volatile long checkStartedAt = 0L;
     public static volatile boolean cardShowing = false;
 
     public static final String UPDATE_MANIFEST_URL =
@@ -82,8 +83,15 @@ public class UpdateUtil {
     }
 
     public static void checkForUpdates(boolean toast, AppCompatActivity context) {
-        if (checkInFlight) return;
+        long now = System.currentTimeMillis();
+        if (checkInFlight && now - checkStartedAt < 60000L) {
+            Log.i(TAG, "check already running; skipping this trigger");
+            return;
+        }
         checkInFlight = true;
+        checkStartedAt = now;
+        Log.i(TAG, "update check start (installed versionCode " + installedVersionCode(context)
+                + ", manual=" + toast + ")");
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
         int lastNotifiedCode = prefs.getInt(PREF_LAST_NOTIFIED_CODE, 0);
         AppExecutors.io().execute(() -> {
@@ -122,6 +130,8 @@ public class UpdateUtil {
             }
 
             JSONObject manifest = result.json;
+            Log.i(TAG, "manifest parsed: versionCode " + manifest.optInt("versionCode", 0)
+                    + " version " + manifest.optString("version", ""));
             int latestCode = manifest.optInt("versionCode", 0);
             String version = manifest.optString("version", "").trim();
             String apkUrl = manifest.optString("apk", "").trim();
@@ -147,11 +157,19 @@ public class UpdateUtil {
             final int code = latestCode;
             MAIN_HANDLER.post(() -> {
                 if (cardShowing) return;
+                if (context.isFinishing() || context.isDestroyed()) {
+                    Log.w(TAG, "not showing the card: the activity is gone");
+                    return;
+                }
                 cardShowing = true;
-                PreferenceManager.getDefaultSharedPreferences(context).edit()
-                        .putInt(PREF_LAST_NOTIFIED_CODE, code).apply();
-                io.github.abdurazaaqmohammed.ui.common.UpdateCardDialog
-                        .show(context, version, apkUrl, filename, sha256);
+                Log.i(TAG, "showing update card for versionCode " + code);
+                try {
+                    io.github.abdurazaaqmohammed.ui.common.UpdateCardDialog
+                            .show(context, version, code, apkUrl, filename, sha256);
+                } catch (Throwable t) {
+                    cardShowing = false;
+                    Log.w(TAG, "update card failed to show: " + t);
+                }
             });
         }
     }

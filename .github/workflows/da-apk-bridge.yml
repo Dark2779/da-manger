@@ -45,7 +45,12 @@ jobs:
           if [ -z "$APK" ]; then echo "no apk in artifact" >&2; exit 1; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -b apk-bridge
+          git fetch origin apk-bridge || true
+          if git rev-parse --verify origin/apk-bridge >/dev/null 2>&1; then
+            git checkout -B apk-bridge origin/apk-bridge
+          else
+            git checkout -b apk-bridge
+          fi
           cp "$APK" "$FILE_NAME"
           sha256sum "$FILE_NAME"
           git add "$FILE_NAME"

@@ -74,6 +74,58 @@ public class App extends Application {
         super.onCreate();
         instance = this;
         io.github.abdurazaaqmohammed.util.misc.SettingsAutoBackupManager.init(this);
+        // In-app update check on every foreground entry, not only on a cold
+        // start. A process that stays in memory never runs the launch hook
+        // again, which is why the update only appeared after a manual check.
+        registerActivityLifecycleCallbacks(new ActivityLifecycleCallbacks() {
+            @Override
+            public void onActivityCreated(Activity activity, android.os.Bundle state) {
+            }
+
+            @Override
+            public void onActivityStarted(Activity activity) {
+            }
+
+            @Override
+            public void onActivityResumed(final Activity activity) {
+                if (!(activity instanceof androidx.appcompat.app.AppCompatActivity)) return;
+                if (!(activity instanceof io.github.abdurazaaqmohammed.ui.main.MainActivity)) return;
+                try {
+                    android.content.SharedPreferences prefs =
+                            androidx.preference.PreferenceManager.getDefaultSharedPreferences(activity);
+                    if (!prefs.getBoolean("checkForUpdates", true)) return;
+                    long now = System.currentTimeMillis();
+                    long last = prefs.getLong("lastAutoUpdateCheckAt", 0L);
+                    if (now - last < 20L * 60L * 1000L) return;
+                    prefs.edit().putLong("lastAutoUpdateCheckAt", now).apply();
+                    activity.getWindow().getDecorView().postDelayed(() -> {
+                        try {
+                            io.github.abdurazaaqmohammed.util.misc.UpdateUtil.checkForUpdates(
+                                    false, (androidx.appcompat.app.AppCompatActivity) activity);
+                        } catch (Exception ignored) {
+                        }
+                    }, 1500L);
+                } catch (Exception ignored) {
+                }
+            }
+
+            @Override
+            public void onActivityPaused(Activity activity) {
+            }
+
+            @Override
+            public void onActivityStopped(Activity activity) {
+            }
+
+            @Override
+            public void onActivitySaveInstanceState(Activity activity, android.os.Bundle state) {
+            }
+
+            @Override
+            public void onActivityDestroyed(Activity activity) {
+            }
+        });
+
         ServiceLocator.init(this);
         // APK tools can be opened directly without starting MainActivity first.
         io.github.abdurazaaqmohammed.data.prefs.UiPrefs.frameworkDir(this);

@@ -24,7 +24,7 @@ android {
         minSdk 23
         targetSdk 37
         multiDexEnabled true
-        versionCode 29
+        versionCode 30
         versionName "1.0.1"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         // Locale pruning, opt-in via -PresLocales=en,zh-rCN passed explicitly

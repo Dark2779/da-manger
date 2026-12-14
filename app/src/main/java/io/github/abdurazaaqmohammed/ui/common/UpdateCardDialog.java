@@ -110,12 +110,12 @@ public final class UpdateCardDialog {
         box.addView(actions, actionsParams);
 
         final TextView updateNow = pill(activity, density,
-                activity.getString(R.string.da_update_install), 0xFFFFFFFF, accent, 0, 11f);
+                activity.getString(R.string.da_update_install), 0xFFFFFFFF, accent, 0, 11);
         actions.addView(updateNow);
 
         final TextView later = pill(activity, density,
                 activity.getString(R.string.da_update_later), textColor, Color.TRANSPARENT,
-                night ? 0x55FFFFFF : 0x33000000, 11f);
+                night ? 0x55FFFFFF : 0x33000000, 11);
         LinearLayout.LayoutParams laterParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         laterParams.setMarginStart(dp(density, 8));
@@ -150,7 +150,7 @@ public final class UpdateCardDialog {
             final int days = snoozeDays[i];
             final String chipLabel = activity.getString(snoozeLabels[i]);
             TextView chip = pill(activity, density, chipLabel, chipText, Color.TRANSPARENT,
-                    chipStroke, 8f);
+                    chipStroke, 8);
             chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
             chip.setPadding(dp(density, 10), dp(density, 5), dp(density, 10), dp(density, 5));
             if (i > 0) {
@@ -204,7 +204,7 @@ public final class UpdateCardDialog {
         box.addView(message, messageParams);
 
         final TextView action = pill(activity, density,
-                activity.getString(R.string.da_update_retry), 0xFFFFFFFF, accent, 0, 10f);
+                activity.getString(R.string.da_update_retry), 0xFFFFFFFF, accent, 0, 10);
         action.setVisibility(View.GONE);
         LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -284,7 +284,7 @@ public final class UpdateCardDialog {
     }
 
     private static TextView pill(AppCompatActivity activity, float density, String text, int textColor,
-                                 int fillColor, int strokeColor, float radiusDp) {
+                                 int fillColor, int strokeColor, int radiusDp) {
         TextView view = new TextView(activity);
         view.setText(text);
         view.setTextColor(textColor);

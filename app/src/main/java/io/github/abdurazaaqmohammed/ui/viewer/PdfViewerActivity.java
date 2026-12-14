@@ -728,7 +728,7 @@ public class PdfViewerActivity extends BaseActivity {
 
             holder.pageImageView.setScaleChangeListener(scale -> {
                 // While a page is zoomed the list must not steal the drag.
-                View parent = (View) holder.itemView.getParent();
+                android.view.ViewParent parent = holder.itemView.getParent();
                 if (parent != null) parent.requestDisallowInterceptTouchEvent(scale > 1.05f);
             });
 

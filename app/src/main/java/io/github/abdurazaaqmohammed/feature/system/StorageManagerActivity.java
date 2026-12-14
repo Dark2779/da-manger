@@ -581,7 +581,7 @@ public class StorageManagerActivity extends BaseActivity {
                     bar.setProgress(si.usedPercent());
                     inner.addView(bar);
                     TextView detail = new TextView(this);
-                    detail.setText(getString(R.string.uff, FileSize.getHumanReadableFileSize(si.usedBytes), FileSize.getHumanReadableFileSize(si.totalBytes), si.usedPercent(), FileSize.getHumanReadableFileSize(si.freeBytes)));
+                    detail.setText(getString(R.string.uff, ltr(FileSize.getHumanReadableFileSize(si.usedBytes)), ltr(FileSize.getHumanReadableFileSize(si.totalBytes)), si.usedPercent(), ltr(FileSize.getHumanReadableFileSize(si.freeBytes))));
                     detail.setTextSize(13);
                     detail.setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY));
                     AppFont.applyTo(detail);
@@ -806,7 +806,7 @@ public class StorageManagerActivity extends BaseActivity {
         row.setSelected(name.equals(typeFilter));
         TextView label = new TextView(this);
         int pct = grand <= 0 ? 0 : (int) (value * 100 / grand);
-        label.setText(bucketLabel(name) + "  " + FileSize.getHumanReadableFileSize(value) + "  " + pct + "%");
+        label.setText(bucketLabel(name) + "  " + ltr(FileSize.getHumanReadableFileSize(value)) + "  " + pct + "%");
         label.setTextSize(14);
         label.setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.BLACK));
         if (name.equals(typeFilter)) {
@@ -944,7 +944,7 @@ public class StorageManagerActivity extends BaseActivity {
                 } else {
                     holder = (LargeHolder) convertView.getTag();
                 }
-                holder.name.setText(row.file.getName() + "  " + FileSize.getHumanReadableFileSize(row.size));
+                holder.name.setText(row.file.getName() + "  " + ltr(FileSize.getHumanReadableFileSize(row.size)));
                 holder.path.setText(row.file.getAbsolutePath());
                 holder.thumb.setContentDescription(row.file.getName());
                 holder.box.setContentDescription(row.file.getName());
@@ -1052,7 +1052,7 @@ public class StorageManagerActivity extends BaseActivity {
         for (FileRow row : targets) total += row.size;
         AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(getString(R.string.storage_delete_n_files, targets.size()))
-                .setMessage(getString(R.string.storage_will_be_freed, FileSize.getHumanReadableFileSize(total)))
+                .setMessage(getString(R.string.storage_will_be_freed, ltr(FileSize.getHumanReadableFileSize(total))))
                 .setPositiveButton(getString(R.string.delete), (d, w) -> AppExecutors.io().execute(() -> {
                     int ok = 0;
                     for (FileRow row : targets) {
@@ -1069,6 +1069,14 @@ public class StorageManagerActivity extends BaseActivity {
                 }))
                 .setNegativeButton(android.R.string.cancel, null));
         applyDialogChrome(dialog);
+    }
+
+    /**
+     * Wraps a Latin size such as "1.42 GB" in a left-to-right isolate so an
+     * Arabic line keeps the number before the unit instead of flipping them.
+     */
+    private static String ltr(String text) {
+        return text == null ? "" : "\u2066" + text + "\u2069";
     }
 
     private static boolean isOldMediaBucket(String bucket) {
@@ -1145,7 +1153,7 @@ public class StorageManagerActivity extends BaseActivity {
         final List<FileRow> snapshot = new ArrayList<>(rows);
         List<String> labels = new ArrayList<>(snapshot.size());
         for (FileRow row : snapshot) {
-            labels.add(row.file.getName() + "  ·  " + FileSize.getHumanReadableFileSize(row.size)
+            labels.add(row.file.getName() + "  ·  " + ltr(FileSize.getHumanReadableFileSize(row.size))
                     + "\n" + row.file.getAbsolutePath());
         }
         ListView listView = new ListView(this);
@@ -1171,7 +1179,7 @@ public class StorageManagerActivity extends BaseActivity {
     private void confirmDeleteFile(File file) {
         AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(getString(R.string.delete))
-                .setMessage(file.getAbsolutePath() + "\n" + FileSize.getHumanReadableFileSize(file.length()))
+                .setMessage(file.getAbsolutePath() + "\n" + ltr(FileSize.getHumanReadableFileSize(file.length())))
                 .setPositiveButton(getString(R.string.delete), (d, w) -> AppExecutors.io().execute(() -> {
                     final boolean done = deleteOneFile(file);
                     handler.post(() -> {
@@ -1231,7 +1239,7 @@ public class StorageManagerActivity extends BaseActivity {
                 AppFont.applyTo(name);
                 text.addView(name);
                 TextView sub = new TextView(StorageManagerActivity.this);
-                sub.setText(row.packageName + "  " + FileSize.getHumanReadableFileSize(row.cacheBytes));
+                sub.setText(row.packageName + "  " + ltr(FileSize.getHumanReadableFileSize(row.cacheBytes)));
                 sub.setTextSize(12);
                 sub.setTextColor(onVariant);
                 AppFont.applyTo(sub);
@@ -1307,7 +1315,7 @@ public class StorageManagerActivity extends BaseActivity {
                         cacheStatus.setText(getString(R.string.storage_no_caches));
                     }
                 } else {
-                    cacheStatus.setText(getString(R.string.storage_apps_cache, rows.size(), FileSize.getHumanReadableFileSize(total)));
+                    cacheStatus.setText(getString(R.string.storage_apps_cache, rows.size(), ltr(FileSize.getHumanReadableFileSize(total))));
                 }
             });
         });

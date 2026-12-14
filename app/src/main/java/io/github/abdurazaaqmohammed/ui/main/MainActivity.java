@@ -252,7 +252,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     public Handler handler;
     private boolean systemTheme;
     public int theme;
-    private boolean checkForUpdates;
     private File[] currentPane1Files;
     private File[] currentPane2Files;
     private List<ZipEntryInfo> currentPane1ZipEntries;
@@ -329,14 +328,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                     .putBoolean("logEnabled", logEnabled).apply();
         } catch (Exception ignored) {
         }
-    }
-
-    public boolean isCheckForUpdates() {
-        return checkForUpdates;
-    }
-
-    public void setCheckForUpdates(boolean checkForUpdates) {
-        this.checkForUpdates = checkForUpdates;
     }
 
     public File getHomeDir1() {
@@ -502,7 +493,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(this);
         SharedPreferences.Editor editor = settings.edit()
                 .putBoolean("systemTheme", systemTheme)
-                .putBoolean("checkForUpdates", checkForUpdates)
                 .putInt("theme", theme);
         
         try {
@@ -1743,14 +1733,14 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                     }
                 });
             });
-            if ((checkForUpdates = settings.getBoolean("checkForUpdates", true))) {
-                runWhenIdle(() -> {
-                    try {
-                        UpdateUtil.checkForUpdates(false, MainActivity.this);
-                        } catch (Exception ignored) {
-                    }
-                }, 2500);
-            }
+            // The automatic update check is always on; nothing in Settings can switch
+            // it off any more.
+            runWhenIdle(() -> {
+                try {
+                    UpdateUtil.checkForUpdates(false, MainActivity.this);
+                } catch (Exception ignored) {
+                }
+            }, 2500);
         });
     }
 

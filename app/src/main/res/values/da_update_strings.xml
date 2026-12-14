@@ -20,7 +20,13 @@
     <string name="da_update_err_bad_manifest">ملف التحديث غير صالح</string>
     <string name="da_update_err_empty">استجابة فارغة من الخادم</string>
     <string name="da_update_err_unknown">تعذّر التحقق من التحديث</string>
-    <string name="da_update_auto_off_note">التحقق التلقائي متوقف — لن يظهر التحديث عند فتح التطبيق</string>
+    <string name="da_update_later">لاحقاً</string>
+    <string name="da_update_snooze_label">عدم العرض مجدداً</string>
+    <string name="da_update_snooze_1">يوم</string>
+    <string name="da_update_snooze_2">يومين</string>
+    <string name="da_update_snooze_3">3 أيام</string>
+    <string name="da_update_hint_settings">تقدر تحدّث في أي وقت من الإعدادات ← التحقق من التحديث الآن</string>
+    <string name="da_update_snoozed">تم إخفاء التحديث لمدة %1$s\nتقدر تحدّث في أي وقت من الإعدادات ← التحقق من التحديث الآن</string>
     <string name="da_about_whatsapp">واتساب</string>
     <string name="da_about_whatsapp_number" translatable="false">201100873278</string>
     <string name="da_about_telegram">تيليجرام</string>

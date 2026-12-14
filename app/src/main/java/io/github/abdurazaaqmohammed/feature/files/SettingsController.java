@@ -474,14 +474,9 @@ public class SettingsController {
 
     private void bindOtherPage(ViewFinder settingsDialog, SharedPreferences settings) {
         View checkUpdateNow = settingsDialog.findViewById(R.id.checkUpdateNow);
-        CompoundButton updateSwitch = settingsDialog.findViewById(R.id.checkUpdatesToggle);
-        boolean checkForUpdates = isCheckForUpdates();
-        updateSwitch.setChecked(checkForUpdates);
-        applyUpdateToggleText(updateSwitch, checkForUpdates);
-        updateSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            setCheckForUpdates(isChecked);
-            applyUpdateToggleText(updateSwitch, isChecked);
-        });
+        // The automatic check is always on. There is no checkbox for it any more;
+        // this button stays so the user can ask for a check at any time, which is
+        // also what the postponement hint in the update card points at.
         // Always available: the user can ask for a check even when the automatic
         // one is on, which is also the quickest way to tell whether an update
         // exists when the launch check came back empty.
@@ -2155,31 +2150,6 @@ public class SettingsController {
         }
         PreferenceManager.getDefaultSharedPreferences(activity).edit()
                 .putBoolean("logEnabled", enabled).apply();
-    }
-
-    /** The toggle carries a plain Arabic line when automatic checking is off. */
-    private void applyUpdateToggleText(CompoundButton toggle, boolean enabled) {
-        if (toggle == null) return;
-        String label = activity.getString(R.string.check_for_updates);
-        if (!enabled) {
-            label = label + "\n" + activity.getString(R.string.da_update_auto_off_note);
-        }
-        toggle.setText(label);
-    }
-
-    private boolean isCheckForUpdates() {
-        if (host != null) return host.isCheckForUpdates();
-        return PreferenceManager.getDefaultSharedPreferences(activity)
-                .getBoolean("checkForUpdates", true);
-    }
-
-    private void setCheckForUpdates(boolean enabled) {
-        if (host != null) {
-            host.setCheckForUpdates(enabled);
-            return;
-        }
-        PreferenceManager.getDefaultSharedPreferences(activity).edit()
-                .putBoolean("checkForUpdates", enabled).apply();
     }
 
     private String homeDirPath(int pane) {

@@ -77,21 +77,8 @@ public class App extends Application {
         super.onCreate();
         instance = this;
         io.github.abdurazaaqmohammed.util.misc.SettingsAutoBackupManager.init(this);
-        // One-time migration: installs that shipped before the default was fixed
-        // stored checkForUpdates=false, which silently disabled the automatic
-        // check forever. Flip it on exactly once; after this the toggle is the
-        // user's and is never touched again.
-        try {
-            android.content.SharedPreferences updatePrefs =
-                    androidx.preference.PreferenceManager.getDefaultSharedPreferences(this);
-            if (!updatePrefs.getBoolean("updateCheckDefaultMigrated", false)) {
-                updatePrefs.edit()
-                        .putBoolean("checkForUpdates", true)
-                        .putBoolean("updateCheckDefaultMigrated", true)
-                        .apply();
-            }
-        } catch (Exception ignored) {
-        }
+        // The automatic update check is always on. There is no stored flag and no
+        // user toggle that can switch it off; every launch checks.
         // In-app update check on every foreground entry, not only on a cold
         // start. A process that stays in memory never runs the launch hook
         // again, which is why the update only appeared after a manual check.
@@ -111,7 +98,6 @@ public class App extends Application {
                 try {
                     android.content.SharedPreferences prefs =
                             androidx.preference.PreferenceManager.getDefaultSharedPreferences(activity);
-                    if (!prefs.getBoolean("checkForUpdates", true)) return;
                     boolean firstOfProcess = !firstResumeChecked;
                     firstResumeChecked = true;
                     if (!firstOfProcess) {

@@ -48,10 +48,10 @@ public class UpdateUtil {
     public static final String PREF_LAST_VER_CHECKED = "lastVerChecked";
     public static final String PREF_DOWNLOAD_ID = "downloadId";
     public static final String PREF_PENDING_DOWNLOAD_ID = "pendingUpdateDownloadId";
-    /** versionCode the user has already been told about; names are not used because
-     *  every DA Manger build is versionName 1.0.0 and comparing names silenced the
-     *  automatic check for good after the first prompt. */
-    public static final String PREF_LAST_NOTIFIED_CODE = "lastNotifiedVersionCode";
+    /** A postponement is stored for one versionCode only, so a snooze the user set
+     *  for an older build can never hide a newer one. */
+    public static final String PREF_SNOOZE_CODE = "daUpdateSnoozeCode";
+    public static final String PREF_SNOOZE_UNTIL = "daUpdateSnoozeUntil";
 
     /** One check at a time, and never a second card on top of a card. */
     private static volatile boolean checkInFlight = false;
@@ -92,18 +92,16 @@ public class UpdateUtil {
         checkStartedAt = now;
         Log.i(TAG, "update check start (installed versionCode " + installedVersionCode(context)
                 + ", manual=" + toast + ")");
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-        int lastNotifiedCode = prefs.getInt(PREF_LAST_NOTIFIED_CODE, 0);
         AppExecutors.io().execute(() -> {
             try {
-                runCheck(toast, context, lastNotifiedCode);
+                runCheck(toast, context);
             } finally {
                 checkInFlight = false;
             }
         });
     }
 
-    private static void runCheck(boolean toast, AppCompatActivity context, int lastNotifiedCode) {
+    private static void runCheck(boolean toast, AppCompatActivity context) {
         {
             if (!hasNetwork(context)) {
                 Log.w(TAG, "check skipped: no active network");
@@ -147,8 +145,12 @@ public class UpdateUtil {
                 if (toast) MAIN_HANDLER.post(() -> Extensions.showMessage(context, R.string.no_update_found));
                 return;
             }
-            if (!toast && (cardShowing || latestCode == lastNotifiedCode)) {
-                Log.i(TAG, "update " + latestCode + " already offered; not prompting again");
+            if (!toast && cardShowing) {
+                Log.i(TAG, "an update card is already on screen; not stacking another");
+                return;
+            }
+            if (!toast && isSnoozed(context, latestCode)) {
+                Log.i(TAG, "update " + latestCode + " is snoozed by the user; not prompting");
                 return;
             }
 
@@ -256,6 +258,21 @@ public class UpdateUtil {
     public static void setPendingDownloadId(Context context, long id) {
         PreferenceManager.getDefaultSharedPreferences(context).edit()
                 .putLong(PREF_PENDING_DOWNLOAD_ID, id).apply();
+    }
+
+    /** Hides this versionCode until {@code untilMillis}. A newer build ignores it. */
+    public static void snooze(Context context, int versionCode, long untilMillis) {
+        PreferenceManager.getDefaultSharedPreferences(context).edit()
+                .putInt(PREF_SNOOZE_CODE, versionCode)
+                .putLong(PREF_SNOOZE_UNTIL, untilMillis).apply();
+        Log.i(TAG, "update " + versionCode + " snoozed until " + untilMillis);
+    }
+
+    /** True only while the stored snooze is for this exact versionCode and still running. */
+    public static boolean isSnoozed(Context context, int versionCode) {
+        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        return prefs.getInt(PREF_SNOOZE_CODE, 0) == versionCode
+                && System.currentTimeMillis() < prefs.getLong(PREF_SNOOZE_UNTIL, 0L);
     }
 
     /** versionCode of the running app, 0 when it cannot be read. */

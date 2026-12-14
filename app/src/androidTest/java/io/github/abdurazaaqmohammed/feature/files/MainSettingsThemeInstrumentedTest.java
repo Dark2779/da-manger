@@ -191,11 +191,9 @@ public class MainSettingsThemeInstrumentedTest {
                     player.performClick();
                     assertTrue(prefs().getBoolean("player_open_activity", false));
                 } else {
-                    CompoundButton updates = activity.findViewById(R.id.checkUpdatesToggle);
+                    assertNull("the update checkbox is gone for good",
+                            activity.findViewById(R.id.checkUpdatesToggle));
                     View checkNow = activity.findViewById(R.id.checkUpdateNow);
-                    assertEquals(View.GONE, checkNow.getVisibility());
-                    updates.performClick();
-                    assertFalse(prefs().getBoolean("checkForUpdates", true));
                     assertEquals(View.VISIBLE, checkNow.getVisibility());
                     assertTrue(checkNow.hasOnClickListeners());
                 }

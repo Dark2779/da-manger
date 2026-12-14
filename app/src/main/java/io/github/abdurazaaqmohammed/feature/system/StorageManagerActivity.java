@@ -30,6 +30,7 @@ import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ArrayAdapter;
 import android.widget.BaseAdapter;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -101,6 +102,13 @@ public class StorageManagerActivity extends BaseActivity {
     private BaseAdapter cacheAdapter;
     private TextView cacheStatus;
     private TextView largeTitle;
+    private final List<FileRow> duplicateFiles = new ArrayList<>();
+    private final List<FileRow> oldMediaFiles = new ArrayList<>();
+    private MaterialButton duplicatesBtn;
+    private MaterialButton oldMediaBtn;
+    private static final long DUPLICATE_MIN_SIZE = 1024L * 1024L;
+    private static final long OLD_MEDIA_MIN_SIZE = 10L * 1024L * 1024L;
+    private static final long OLD_MEDIA_AGE_MS = 180L * 24L * 60L * 60L * 1000L;
     private MaterialButton scanBtn;
     private MaterialButton stopBtn;
     private MaterialButton deleteSelectedBtn;
@@ -226,6 +234,26 @@ public class StorageManagerActivity extends BaseActivity {
             confirmDeleteFile(largeVisible.get(pos).file);
             return true;
         });
+        LinearLayout extraRow = new LinearLayout(this);
+        extraRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams extraLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        extraLp.topMargin = dp(6);
+        duplicatesBtn = UiButtons.create(this, getString(R.string.da_storage_duplicates),
+                R.drawable.baseline_delete_24, UiButtons.Variant.TONAL);
+        oldMediaBtn = UiButtons.create(this, getString(R.string.da_storage_old),
+                R.drawable.baseline_delete_24, UiButtons.Variant.TONAL);
+        LinearLayout.LayoutParams half = new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        extraRow.addView(duplicatesBtn, half);
+        LinearLayout.LayoutParams half2 = new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        half2.setMarginStart(dp(6));
+        extraRow.addView(oldMediaBtn, half2);
+        box.addView(extraRow, extraLp);
+        duplicatesBtn.setOnClickListener(v -> showFileListDialog(R.string.da_storage_duplicates, duplicateFiles));
+        oldMediaBtn.setOnClickListener(v -> showFileListDialog(R.string.da_storage_old, oldMediaFiles));
+        updateExtraButtons();
         deleteSelectedBtn = UiButtons.create(
                 this, getString(R.string.storage_delete_selected), R.drawable.baseline_delete_24, UiButtons.Variant.TONAL);
         AppFont.applyTo(deleteSelectedBtn);
@@ -582,6 +610,9 @@ public class StorageManagerActivity extends BaseActivity {
             String[] names = new String[]{"Images", "Videos", "Audio", "Documents", "Archives", "APKs", "Other"};
             for (String n : names) buckets.put(n, 0L);
             PriorityQueue<FileRow> top = new PriorityQueue<>(40, Comparator.comparingLong(a -> a.size));
+            Map<Long, List<File>> bySize = new HashMap<>();
+            List<FileRow> oldCandidates = new ArrayList<>();
+            long scanNow = System.currentTimeMillis();
             long totalFiles = 0;
             try {
                 File rootDir = Environment.getExternalStorageDirectory();
@@ -607,6 +638,21 @@ public class StorageManagerActivity extends BaseActivity {
                                 totalFiles++;
                                 String bucket = bucketFor(kid.getName());
                                 buckets.put(bucket, buckets.get(bucket) + len);
+                                if (len >= DUPLICATE_MIN_SIZE) {
+                                    if (bySize.size() < 40000 || bySize.containsKey(len)) {
+                                        List<File> same = bySize.get(len);
+                                        if (same == null) {
+                                            same = new ArrayList<>(2);
+                                            bySize.put(len, same);
+                                        }
+                                        if (same.size() < 8) same.add(kid);
+                                    }
+                                }
+                                if (len >= OLD_MEDIA_MIN_SIZE && oldCandidates.size() < 200
+                                        && isOldMediaBucket(bucket)
+                                        && scanNow - kid.lastModified() > OLD_MEDIA_AGE_MS) {
+                                    oldCandidates.add(new FileRow(kid, len, bucket));
+                                }
                                 if (len > 1024 * 1024) {
                                     if (top.size() < 40) {
                                         top.offer(new FileRow(kid, len, bucket));
@@ -629,6 +675,9 @@ public class StorageManagerActivity extends BaseActivity {
             }
             List<FileRow> sorted = new ArrayList<>(top);
             sorted.sort((a, b) -> Long.compare(b.size, a.size));
+            final List<FileRow> duplicates = findDuplicates(bySize);
+            oldCandidates.sort((a, b) -> Long.compare(b.size, a.size));
+            final List<FileRow> oldMedia = new ArrayList<>(oldCandidates);
             long files = totalFiles;
             scanning = false;
             handler.post(() -> {
@@ -637,6 +686,11 @@ public class StorageManagerActivity extends BaseActivity {
                 scanStatus.setText(getString(R.string.storage_files_scanned, files));
                 largeFiles.clear();
                 largeFiles.addAll(sorted);
+                duplicateFiles.clear();
+                duplicateFiles.addAll(duplicates);
+                oldMediaFiles.clear();
+                oldMediaFiles.addAll(oldMedia);
+                updateExtraButtons();
                 lastBuckets = buckets;
                 lastGrand = 0;
                 for (long v : buckets.values()) lastGrand += v;
@@ -1015,6 +1069,103 @@ public class StorageManagerActivity extends BaseActivity {
                 }))
                 .setNegativeButton(android.R.string.cancel, null));
         applyDialogChrome(dialog);
+    }
+
+    private static boolean isOldMediaBucket(String bucket) {
+        return "Images".equals(bucket) || "Videos".equals(bucket) || "Audio".equals(bucket);
+    }
+
+    /** Size first, then a hash of the head of the file, so equal sizes alone never match. */
+    private List<FileRow> findDuplicates(Map<Long, List<File>> bySize) {
+        List<FileRow> out = new ArrayList<>();
+        for (Map.Entry<Long, List<File>> entry : bySize.entrySet()) {
+            if (entry.getValue() == null || entry.getValue().size() < 2) continue;
+            Map<String, List<File>> byHash = new HashMap<>();
+            for (File file : entry.getValue()) {
+                String hash = headHash(file);
+                if (hash == null) continue;
+                List<File> group = byHash.get(hash);
+                if (group == null) {
+                    group = new ArrayList<>(2);
+                    byHash.put(hash, group);
+                }
+                group.add(file);
+            }
+            for (List<File> group : byHash.values()) {
+                if (group.size() < 2) continue;
+                for (File file : group) {
+                    out.add(new FileRow(file, file.length(), bucketFor(file.getName())));
+                }
+            }
+        }
+        out.sort((a, b) -> Long.compare(b.size, a.size));
+        return out;
+    }
+
+    private String headHash(File file) {
+        FileInputStream in = null;
+        try {
+            in = new FileInputStream(file);
+            java.security.MessageDigest digest = java.security.MessageDigest.getInstance("SHA-256");
+            byte[] buffer = new byte[64 * 1024];
+            int read = in.read(buffer);
+            if (read > 0) digest.update(buffer, 0, read);
+            digest.update(String.valueOf(file.length()).getBytes("UTF-8"));
+            byte[] hash = digest.digest();
+            StringBuilder sb = new StringBuilder(hash.length * 2);
+            for (byte b : hash) sb.append(String.format(Locale.US, "%02x", b));
+            return sb.toString();
+        } catch (Exception e) {
+            return null;
+        } finally {
+            try {
+                if (in != null) in.close();
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
+    private void updateExtraButtons() {
+        if (duplicatesBtn != null) {
+            duplicatesBtn.setText(getString(R.string.da_storage_duplicates_n, duplicateFiles.size()));
+            duplicatesBtn.setEnabled(!duplicateFiles.isEmpty());
+        }
+        if (oldMediaBtn != null) {
+            oldMediaBtn.setText(getString(R.string.da_storage_old_n, oldMediaFiles.size()));
+            oldMediaBtn.setEnabled(!oldMediaFiles.isEmpty());
+        }
+    }
+
+    /** A plain list of the real paths; a long press goes through the normal delete confirmation. */
+    private void showFileListDialog(int titleRes, List<FileRow> rows) {
+        if (rows == null || rows.isEmpty()) {
+            Extensions.showMessage(this, getString(R.string.da_storage_empty_list));
+            return;
+        }
+        final List<FileRow> snapshot = new ArrayList<>(rows);
+        List<String> labels = new ArrayList<>(snapshot.size());
+        for (FileRow row : snapshot) {
+            labels.add(row.file.getName() + "  ·  " + FileSize.getHumanReadableFileSize(row.size)
+                    + "\n" + row.file.getAbsolutePath());
+        }
+        ListView listView = new ListView(this);
+        listView.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, labels));
+        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+                .setTitle(titleRes)
+                .setView(listView)
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+        applyDialogChrome(dialog);
+        listView.setOnItemClickListener((p, v, pos, id) -> {
+            if (pos < 0 || pos >= snapshot.size()) return;
+            openFile(snapshot.get(pos).file, snapshot.get(pos).bucket);
+        });
+        listView.setOnItemLongClickListener((p, v, pos, id) -> {
+            if (pos < 0 || pos >= snapshot.size()) return true;
+            dialog.dismiss();
+            confirmDeleteFile(snapshot.get(pos).file);
+            return true;
+        });
     }
 
     private void confirmDeleteFile(File file) {

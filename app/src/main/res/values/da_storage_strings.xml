@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- DA Manger storage manager extras: duplicates and old large media. -->
+<resources>
+    <string name="da_storage_duplicates">المكرر</string>
+    <string name="da_storage_duplicates_n">المكرر (%1$d)</string>
+    <string name="da_storage_old">قديم وكبير</string>
+    <string name="da_storage_old_n">قديم وكبير (%1$d)</string>
+    <string name="da_storage_empty_list">مفيش نتايج لسه، جرّب تعمل فحص تاني.</string>
+</resources>

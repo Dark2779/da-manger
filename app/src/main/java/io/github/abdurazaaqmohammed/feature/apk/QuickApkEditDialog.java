@@ -212,7 +212,7 @@ public final class QuickApkEditDialog {
         }
     }
 
-    private static void pickIcon(final AppCompatActivity activity, final byte[][] pickedIcon,
+    private static void pickIcon(final MainActivity activity, final byte[][] pickedIcon,
                                  final ImageView iconView, final TextView hintView) {
         FilePickerDialog.Properties properties = new FilePickerDialog.Properties();
         properties.selection_mode = FilePickerDialog.SINGLE_MODE;

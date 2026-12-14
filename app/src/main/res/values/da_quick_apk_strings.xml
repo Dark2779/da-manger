@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- DA Manger quick APK edit screen (Arabic, like the other DA strings). -->
+<resources>
+    <string name="da_qedit_title">تعديل APK سريع</string>
+    <string name="da_qedit_identity">الهوية</string>
+    <string name="da_qedit_name">اسم التطبيق</string>
+    <string name="da_qedit_current_name">الاسم الحالي: %1$s</string>
+    <string name="da_qedit_change_icon">تغيير الأيقونة</string>
+    <string name="da_qedit_version">الإصدار</string>
+    <string name="da_qedit_version_name">اسم الإصدار</string>
+    <string name="da_qedit_version_code">رقم الإصدار</string>
+    <string name="da_qedit_perms">الصلاحيات</string>
+    <string name="da_qedit_perms_count">%1$d صلاحية</string>
+    <string name="da_qedit_perm_note">الصلاحية المقفولة تفضل في الملف لكن معطّلة، وتقدر ترجّعها في أي وقت.</string>
+    <string name="da_qedit_no_perms">مفيش صلاحيات معلنة في الملف.</string>
+    <string name="da_qedit_save">حفظ وتوقيع</string>
+    <string name="da_qedit_backup_note">نسخة احتياطية من الأصل، وبعد الحفظ يتوقّع الملف من جديد</string>
+    <string name="da_qedit_loading">جارٍ قراءة الملف…</string>
+    <string name="da_qedit_no_changes">مفيش تغييرات</string>
+    <string name="da_qedit_saved">اتحفظ الملف واتوقّع</string>
+    <string name="da_qedit_failed">تعذّر حفظ الملف</string>
+    <string name="da_qedit_disabled_suffix">(معطّلة)</string>
+    <string name="da_qedit_save_question">هيتعمل نسخة احتياطية من الملف الأصلي، وبعدها يتوقّع الملف من جديد. نكمّل؟</string>
+</resources>

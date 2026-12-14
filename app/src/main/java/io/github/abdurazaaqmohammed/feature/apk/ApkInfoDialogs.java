@@ -723,6 +723,8 @@ public class ApkInfoDialogs {
     private void dispatchApkMoreAction(String actionId, File file, String fileName, String filePath, boolean pane1) {
         if (ApkMoreMenuOrder.QUICK_EDIT.equals(actionId)) {
             manifestEditor.showEditManifestDialog(file);
+        } else if (ApkMoreMenuOrder.QUICK_APK_EDIT.equals(actionId)) {
+            QuickApkEditDialog.show(manifestEditor, context, file);
         } else if (ApkMoreMenuOrder.SIGN.equals(actionId)) {
             SignatureKeyDialog.show(context, file, false);
         } else if (ApkMoreMenuOrder.OPT.equals(actionId)) {

@@ -1450,6 +1450,137 @@ public class ApkManifestEditor {
     }
 
     /** Prefix marking a permission ineffective while keeping it declared (and re-listable). */
+    /**
+     * Everything the quick APK edit screen can change, applied in one pass.
+     * A null field means "leave it as it is".
+     */
+    public static final class QuickEditRequest {
+        public String label;
+        public String versionName;
+        public String versionCode;
+        public final List<String> disable = new ArrayList<>();
+        public final List<String> enable = new ArrayList<>();
+        public byte[] iconBytes;
+
+        public boolean hasChanges() {
+            return label != null || versionName != null || versionCode != null
+                    || !disable.isEmpty() || !enable.isEmpty() || iconBytes != null;
+        }
+    }
+
+    /**
+     * Applies the label, the version name, the version code, the permission
+     * switches and a new launcher icon to {@code apkFile} in a single
+     * decode/encode pass instead of one rewrite per field, so the file is only
+     * backed up and written once before it is signed. Symbolic references are
+     * kept because the resource table decoded with the manifest is written back
+     * with it.
+     *
+     * @return true when something was written
+     */
+    public boolean applyQuickEdit(File apkFile, QuickEditRequest request) throws Exception {
+        if (request == null || !request.hasChanges()) return false;
+        ManifestData data = decodeManifestWithRes(apkFile);
+        List<XMLEntry> entries = data != null ? data.entries : null;
+        List<ResEntry> res = data != null ? data.res : null;
+        if (entries == null) entries = decodeManifest(apkFile);
+        if (entries == null) throw new IOException(rss.getString(R.string.me_decode_fail));
+
+        boolean changed = false;
+        for (XMLEntry e : entries) {
+            String tag = e.getTag();
+            if (tag == null) continue;
+            String trimmed = tag.trim();
+            if (isInlinedElement(e)) {
+                // <manifest ... /> can arrive as one line carrying both version attributes.
+                if (request.versionCode != null && tag.contains("android:versionCode")) {
+                    setInlineAttr(e, "android:versionCode", request.versionCode);
+                    changed = true;
+                }
+                if (request.versionName != null && tag.contains("android:versionName")) {
+                    setInlineAttr(e, "android:versionName", request.versionName);
+                    changed = true;
+                }
+                continue;
+            }
+            if (request.versionCode != null && trimmed.equals("android:versionCode")) {
+                e.setValue(request.versionCode);
+                changed = true;
+            } else if (request.versionName != null && trimmed.equals("android:versionName")) {
+                e.setValue(request.versionName);
+                changed = true;
+            }
+        }
+        if (request.label != null && upsertApplicationAttr(entries, "android:label", request.label)) {
+            changed = true;
+        }
+        if (!request.disable.isEmpty() || !request.enable.isEmpty()) {
+            if (togglePermissionEntries(entries, request.disable, request.enable) > 0) changed = true;
+        }
+        if (!changed && request.iconBytes == null) return false;
+
+        backupApk(apkFile);
+        writeManifestEntries(apkFile, entries, res);
+        if (request.iconBytes != null) {
+            IconTargets targets = resolveIconTargets(apkFile);
+            if (!targets.isEmpty()) writeLauncherIcon(apkFile, request.iconBytes, targets);
+        }
+        return true;
+    }
+
+    /**
+     * Prefixes or restores permission names in place, the same non-destructive
+     * toggle {@link #setPermissionsDisabled(File, List, List)} performs, so a
+     * disabled permission stays declared and can be switched back on.
+     *
+     * @return how many entries changed
+     */
+    private static int togglePermissionEntries(List<XMLEntry> entries, List<String> toDisable,
+                                               List<String> toEnable) {
+        Set<String> disableSet = new HashSet<>(toDisable);
+        Set<String> enableSet = new HashSet<>(toEnable);
+        int changed = 0;
+        for (int i = entries.size() - 1; i >= 0; i--) {
+            XMLEntry item = entries.get(i);
+            String tag = item.getTag();
+            if (tag == null || !tag.contains("uses-permission")) continue;
+            String trimmed = tag.trim();
+            if (!trimmed.startsWith("<")) continue;
+            int end = i;
+            int j = i + 1;
+            while (j < entries.size()) {
+                String nt = entries.get(j).getTag();
+                if (nt == null) break;
+                String ntrim = nt.trim();
+                if (ntrim.startsWith("<") || ntrim.startsWith("</")) break;
+                end = j;
+                j++;
+            }
+            for (int k = i; k <= end; k++) {
+                XMLEntry attr = entries.get(k);
+                String at = attr.getTag();
+                if (at == null || !at.contains("android:name")) continue;
+                boolean inline = isInlinedElement(attr);
+                String value = inline ? inlineAttrValue(at, "android:name") : attr.getValue();
+                if (value == null || value.isEmpty()) continue;
+                if (disableSet.contains(value)) {
+                    if (inline) setInlineAttr(attr, "android:name", DISABLED_PREFIX + value);
+                    else attr.setValue(DISABLED_PREFIX + value);
+                    changed++;
+                } else if (value.startsWith(DISABLED_PREFIX)
+                        && enableSet.contains(value.substring(DISABLED_PREFIX.length()))) {
+                    String restored = value.substring(DISABLED_PREFIX.length());
+                    if (!restored.isEmpty()) {
+                        if (inline) setInlineAttr(attr, "android:name", restored);
+                        else attr.setValue(restored);
+                        changed++;
+                    }
+                }
+            }
+        }
+        return changed;
+    }
+
     public static final String DISABLED_PREFIX = "__DISABLED__";
 
     /**

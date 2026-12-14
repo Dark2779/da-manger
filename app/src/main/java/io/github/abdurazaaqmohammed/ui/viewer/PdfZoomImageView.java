@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.ui.viewer;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.ColorMatrix;
 import android.graphics.ColorMatrixColorFilter;
 import android.graphics.Matrix;
@@ -55,6 +56,24 @@ public class PdfZoomImageView extends AppCompatImageView {
     private ScaleChangeListener scaleChangeListener;
 
     private boolean isNightMode = false;
+    private io.github.abdurazaaqmohammed.ui.viewer.annot.PdfAnnotOverlay annotOverlay;
+
+    /** Annotation layer drawn on top of the page with the same matrix as the bitmap. */
+    public void setAnnotOverlay(io.github.abdurazaaqmohammed.ui.viewer.annot.PdfAnnotOverlay overlay) {
+        this.annotOverlay = overlay;
+        invalidate();
+    }
+
+    @Override
+    protected void onDraw(Canvas canvas) {
+        super.onDraw(canvas);
+        if (annotOverlay != null) {
+            int save = canvas.save();
+            canvas.concat(drawMatrix);
+            annotOverlay.draw(canvas);
+            canvas.restoreToCount(save);
+        }
+    }
     private float contrast = 1.0f;
     private boolean fitPage = false;
 
@@ -333,6 +352,10 @@ public class PdfZoomImageView extends AppCompatImageView {
 
     @Override
     public boolean onTouchEvent(MotionEvent event) {
+        if (annotOverlay != null && annotOverlay.isToolActive() && event.getPointerCount() == 1) {
+            if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+            if (annotOverlay.onTouch(event, drawMatrix)) return true;
+        }
         boolean handled = gestureDetector.onTouchEvent(event);
         handled |= scaleDetector.onTouchEvent(event);
 

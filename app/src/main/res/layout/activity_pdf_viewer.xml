@@ -43,6 +43,15 @@
                     android:textStyle="bold" />
 
                 <ImageButton
+                    android:id="@+id/btnEditPdf"
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/da_pdf_edit"
+                    android:src="@drawable/edit_24px"
+                    app:tint="?attr/colorOnSurface" />
+
+                <ImageButton
                     android:id="@+id/btnSettings"
                     android:layout_width="48dp"
                     android:layout_height="48dp"

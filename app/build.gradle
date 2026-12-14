@@ -24,7 +24,7 @@ android {
         minSdk 23
         targetSdk 37
         multiDexEnabled true
-        versionCode 30
+        versionCode 31
         versionName "1.0.1"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         // Locale pruning, opt-in via -PresLocales=en,zh-rCN passed explicitly
@@ -321,6 +321,13 @@ dependencies {
     implementation files('libs/bin-zip.jar')
     implementation 'androidx.recyclerview:recyclerview:1.4.0'
     implementation 'androidx.viewpager2:viewpager2:1.1.0'
+    // PDF writing for the annotation editor. Apache-2.0; the NOTICE lives in assets.
+    implementation('com.tom-roush:pdfbox-android:2.0.27.0') {
+        // The app already ships BouncyCastle 1.86; the 1.72 jdk15to18 artifacts would clash.
+        exclude group: 'org.bouncycastle', module: 'bcprov-jdk15to18'
+        exclude group: 'org.bouncycastle', module: 'bcpkix-jdk15to18'
+        exclude group: 'org.bouncycastle', module: 'bcutil-jdk15to18'
+    }
     implementation files('libs/JCommand.jar')
     implementation files('libs/arsc-parser.jar')
     // commons-compress 1.27.x: the vendored 1.21 jar had to go — its SevenZFile

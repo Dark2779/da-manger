@@ -27,4 +27,22 @@
     <string name="da_about_telegram_user" translatable="false">S_V_O_R_T_E_X</string>
     <string name="da_about_telegram_chat">مناقشة تليجرام</string>
     <string name="da_about_telegram_chat_user" translatable="false">X_II_XS4</string>
+
+    <string name="da_pdf_edit_title">تعديل PDF</string>
+    <string name="da_pdf_pen">قلم</string>
+    <string name="da_pdf_eraser">مساحة</string>
+    <string name="da_pdf_whiteout">تغطية</string>
+    <string name="da_pdf_text">نص</string>
+    <string name="da_pdf_undo">تراجع</string>
+    <string name="da_pdf_redo">إعادة</string>
+    <string name="da_pdf_add_page">صفحة جديدة</string>
+    <string name="da_pdf_clear_page">مسح الصفحة</string>
+    <string name="da_pdf_save">حفظ نسخة</string>
+    <string name="da_pdf_save_message">سيتم الحفظ في ملف جديد بجوار الملف الأصلي:\n%1$s\nالملف الأصلي لن يتغير.</string>
+    <string name="da_pdf_saving">جارٍ الحفظ…</string>
+    <string name="da_pdf_saved">تم الحفظ: %1$s</string>
+    <string name="da_pdf_save_failed">تعذّر الحفظ</string>
+    <string name="da_pdf_text_hint">اكتب النص هنا</string>
+    <string name="da_pdf_page_added">تمت إضافة صفحة فارغة</string>
+    <string name="da_pdf_edit">تعديل</string>
 </resources>

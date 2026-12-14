@@ -267,3 +267,11 @@
 # The API parcelles AIDL types across the binder to the Dhizuku server app;
 # field-based reflection keeps the request-permission bundle intact.
 -keep class com.rosan.dhizuku.** { *; }
+
+
+# PDFBox-Android: reflection heavy, used by the PDF annotation editor.
+-keep class com.tom_roush.pdfbox.** { *; }
+-dontwarn com.tom_roush.pdfbox.**
+-keep class com.tom_roush.fontbox.** { *; }
+-dontwarn com.tom_roush.fontbox.**
+-dontwarn org.bouncycastle.**

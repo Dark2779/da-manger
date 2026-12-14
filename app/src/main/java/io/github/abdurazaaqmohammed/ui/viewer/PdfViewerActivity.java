@@ -224,6 +224,16 @@ public class PdfViewerActivity extends BaseActivity {
         eyeComfortBar = findViewById(R.id.eyeComfortBar);
         eyeComfortSeekBar = findViewById(R.id.eyeComfortSeekBar);
         eyeComfortPercent = findViewById(R.id.eyeComfortPercent);
+
+        View editButton = findViewById(R.id.btnEditPdf);
+        if (editButton != null) {
+            editButton.setOnClickListener(v -> {
+                Intent edit = new Intent(this, io.github.abdurazaaqmohammed.ui.viewer.annot.PdfEditActivity.class);
+                edit.putExtra(io.github.abdurazaaqmohammed.ui.viewer.annot.PdfEditActivity.EXTRA_FILE_PATH,
+                        pdfFile.getAbsolutePath());
+                startActivity(edit);
+            });
+        }
     }
 
     private void loadPreferences() {

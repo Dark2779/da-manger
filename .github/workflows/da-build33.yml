@@ -1,0 +1,195 @@
+# DA Manger build 33: quick APK edit, storage manager, folder search.
+# snooze for a day, two days or three days per versionCode).
+#
+# mode=build   applies the source overlay from the project storage, commits it,
+#              builds the signed release, checks the certificate against the
+#              live 31 build, and puts the APK and the source archive on the
+#              apk-bridge branch. It does NOT touch DA-Manger.apk or update.json,
+#              so installed users are not offered anything yet.
+# mode=publish makes the mirror (DA-Manger.apk + update.json) match what is
+#              already uploaded to the project storage.
+name: DA Manger build 33
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "build or publish"
+        required: true
+        default: build
+
+permissions:
+  contents: write
+
+env:
+  OVERLAY_URL: https://lywkdnkmsbsiqfcbwotd.supabase.co/storage/v1/object/public/app-updates/damanger-fork/build33/overlay.tar.gz
+  MANIFEST_URL: https://lywkdnkmsbsiqfcbwotd.supabase.co/storage/v1/object/public/app-updates/damanger-fork/update.json
+  APK_URL: https://lywkdnkmsbsiqfcbwotd.supabase.co/storage/v1/object/public/app-updates/damanger-fork/DA-Manger-1.0.1-vc33.apk
+  LIVE_APK_URL: https://lywkdnkmsbsiqfcbwotd.supabase.co/storage/v1/object/public/app-updates/damanger-fork/DA-Manger-1.0.1-vc32.apk
+  APK_NAME: DA-Manger-1.0.1-vc33.apk
+
+jobs:
+  build:
+    if: ${{ inputs.mode == 'build' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Apply the build 32 source overlay
+        run: |
+          set -e
+          curl -fsSL "$OVERLAY_URL" -o /tmp/overlay.tar.gz
+          tar -xzf /tmp/overlay.tar.gz -C .
+          echo "== changed files"
+          git status --short
+          echo "== version"
+          grep -n 'versionCode\|versionName' app/build.gradle | head -4
+
+      - name: Commit the source changes
+        run: |
+          set -e
+          git config user.name "DA Manger release bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "nothing to commit"
+          else
+            git commit -m "Build 32: update card with تحديث and لاحقاً, snooze for a day, two days or three days, no update checkbox"
+            git push origin HEAD:main
+          fi
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Decode signing keystore
+        env:
+          RELEASE_KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$RELEASE_KEYSTORE_B64" ]; then
+            echo "RELEASE_KEYSTORE_B64 secret is missing" >&2
+            exit 1
+          fi
+          printf '%s' "$RELEASE_KEYSTORE_B64" | base64 -d > app/da-release.jks
+          ls -l app/da-release.jks
+
+      - name: Grant execute permission
+        run: chmod +x gradlew
+
+      - name: Build signed APK
+        env:
+          RELEASE_STORE_FILE: da-release.jks
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: ./gradlew assembleFullRelease
+
+      - name: Check the APK and compare the certificate with the live build
+        run: |
+          set -e
+          mapfile -t apks < <(find app/build/outputs/apk -type f -name '*.apk' | sort)
+          if (( ${#apks[@]} == 0 )); then
+            echo "No APK files were produced" >&2
+            exit 1
+          fi
+          APK="${apks[0]}"
+          echo "APK=$APK"
+          ls -l "$APK"
+          sha256sum "$APK"
+          cp "$APK" /tmp/built.apk
+          AS="$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | tail -1)"
+          "$AS" verify --print-certs /tmp/built.apk
+          "$AS" verify --print-certs /tmp/built.apk > /tmp/new-certs.txt
+          curl -fsSL "$LIVE_APK_URL" -o /tmp/live.apk
+          "$AS" verify --print-certs /tmp/live.apk > /tmp/live-certs.txt
+          NEW=$(grep -m1 'Signer #1 certificate SHA-256 digest' /tmp/new-certs.txt | awk '{print $NF}')
+          OLD=$(grep -m1 'Signer #1 certificate SHA-256 digest' /tmp/live-certs.txt | awk '{print $NF}')
+          echo "new certificate: $NEW"
+          echo "live certificate: $OLD"
+          if [ "$NEW" != "$OLD" ]; then
+            echo "The signing certificate changed; installed users could not update" >&2
+            exit 1
+          fi
+          "$ANDROID_HOME"/build-tools/*/aapt2 dump badging /tmp/built.apk 2>/dev/null | head -2 || true
+
+      - name: Build the source archive from the built commit
+        run: |
+          set -e
+          git rev-parse HEAD
+          git archive --format=tar.gz --prefix=DA-Manger/ -o /tmp/DA-Manger-1.0.1-source.tar.gz HEAD
+          ls -l /tmp/DA-Manger-1.0.1-source.tar.gz
+          sha256sum /tmp/DA-Manger-1.0.1-source.tar.gz
+
+      - name: Put the APK and the source archive on the delivery branch
+        run: |
+          set -e
+          git config user.name "DA Manger release bot"
+          git config user.email "actions@users.noreply.github.com"
+          git fetch origin apk-bridge
+          git checkout -B apk-bridge origin/apk-bridge
+          cp /tmp/built.apk "$APK_NAME"
+          cp /tmp/DA-Manger-1.0.1-source.tar.gz DA-Manger-1.0.1-source.tar.gz
+          ls -l "$APK_NAME" DA-Manger-1.0.1-source.tar.gz
+          sha256sum "$APK_NAME"
+          git add "$APK_NAME" DA-Manger-1.0.1-source.tar.gz
+          git commit -m "Build 32 artifacts: $APK_NAME and the source archive (not published yet)"
+          git push origin apk-bridge
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: da-manger-apk-32
+          path: /tmp/built.apk
+          if-no-files-found: error
+
+  publish:
+    if: ${{ inputs.mode == 'publish' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout the delivery branch
+        uses: actions/checkout@v4
+        with:
+          ref: apk-bridge
+
+      - name: Check the storage copy against its manifest
+        run: |
+          set -e
+          curl -fsSL "$MANIFEST_URL" -o /tmp/published.json
+          curl -fsSL "$APK_URL" -o /tmp/published.apk
+          python3 - <<'PY'
+          import hashlib, json
+          manifest = json.load(open('/tmp/published.json'))
+          data = open('/tmp/published.apk', 'rb').read()
+          digest = hashlib.sha256(data).hexdigest()
+          print('manifest versionCode:', manifest.get('versionCode'))
+          print('manifest sha256     :', manifest.get('sha256'))
+          print('downloaded sha256   :', digest)
+          print('downloaded bytes    :', len(data))
+          if digest != manifest.get('sha256'):
+              raise SystemExit('the storage APK does not match its manifest sha256')
+          mirror = dict(manifest)
+          mirror['apk'] = 'https://raw.githubusercontent.com/Dark2779/da-manger/apk-bridge/DA-Manger.apk'
+          with open('/tmp/mirror.json', 'w', encoding='utf-8') as out:
+              json.dump(mirror, out, ensure_ascii=False, indent=2)
+              out.write('\n')
+          print('mirror manifest written')
+          PY
+
+      - name: Commit the mirror
+        run: |
+          set -e
+          git config user.name "DA Manger release bot"
+          git config user.email "actions@users.noreply.github.com"
+          cp /tmp/published.apk DA-Manger.apk
+          cp /tmp/mirror.json update.json
+          sha256sum DA-Manger.apk
+          cat update.json
+          git add DA-Manger.apk update.json
+          git commit -m "Publish 1.0.1 (32) to the mirror"
+          git push origin HEAD:apk-bridge

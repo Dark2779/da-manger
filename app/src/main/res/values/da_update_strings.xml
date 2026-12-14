@@ -45,4 +45,6 @@
     <string name="da_pdf_text_hint">اكتب النص هنا</string>
     <string name="da_pdf_page_added">تمت إضافة صفحة فارغة</string>
     <string name="da_pdf_edit">تعديل</string>
+    <string name="da_pdf_jump">انتقال</string>
+    <string name="da_pdf_jump_invalid">رقم صفحة غير صالح</string>
 </resources>

@@ -40,7 +40,6 @@ import androidx.appcompat.widget.Toolbar;
 import androidx.core.content.FileProvider;
 import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.RecyclerView;
-import androidx.viewpager2.widget.ViewPager2;
 
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.color.MaterialColors;
@@ -105,7 +104,7 @@ public class PdfViewerActivity extends BaseActivity {
     private View brightnessOverlay;
 
     private View contentArea;
-    private ViewPager2 viewPager;
+    private androidx.recyclerview.widget.RecyclerView viewPager;
     private PdfPageAdapter pageAdapter;
 
     private View eyeComfortOverlay;
@@ -261,7 +260,7 @@ public class PdfViewerActivity extends BaseActivity {
     }
 
     private void applyReaderContrastToVisiblePages() {
-        RecyclerView rv = (RecyclerView) viewPager.getChildAt(0);
+        RecyclerView rv = viewPager;
         if (rv == null) return;
         for (int i = 0; i < rv.getChildCount(); i++) {
             PdfZoomImageView img = rv.getChildAt(i).findViewById(R.id.pageImageView);
@@ -272,7 +271,7 @@ public class PdfViewerActivity extends BaseActivity {
     }
 
     private void applyReaderFitToVisiblePages() {
-        RecyclerView rv = (RecyclerView) viewPager.getChildAt(0);
+        RecyclerView rv = viewPager;
         if (rv == null) return;
         for (int i = 0; i < rv.getChildCount(); i++) {
             PdfZoomImageView img = rv.getChildAt(i).findViewById(R.id.pageImageView);
@@ -473,7 +472,7 @@ public class PdfViewerActivity extends BaseActivity {
         }
 
         // Instant update on all visible attached page views without re-rendering bitmaps
-        RecyclerView rv = (RecyclerView) viewPager.getChildAt(0);
+        RecyclerView rv = viewPager;
         if (rv != null) {
             for (int i = 0; i < rv.getChildCount(); i++) {
                 View child = rv.getChildAt(i);
@@ -628,25 +627,86 @@ public class PdfViewerActivity extends BaseActivity {
     }
 
     private void setupViewPager() {
-        viewPager.setOrientation(ViewPager2.ORIENTATION_HORIZONTAL);
+        androidx.recyclerview.widget.LinearLayoutManager layoutManager =
+                new androidx.recyclerview.widget.LinearLayoutManager(this,
+                        androidx.recyclerview.widget.LinearLayoutManager.VERTICAL, false);
+        viewPager.setLayoutManager(layoutManager);
         pageAdapter = new PdfPageAdapter();
         viewPager.setAdapter(pageAdapter);
-        pageInfo.setText("1 / " + pageCount);
+        updatePageInfoText(0);
 
-        viewPager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
+        viewPager.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
-            public void onPageSelected(int position) {
-                pageInfo.setText((position + 1) + " / " + pageCount);
-                updatePagerInputForCurrentPage();
+            public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
+                int first = layoutManager.findFirstVisibleItemPosition();
+                if (first != RecyclerView.NO_POSITION) updatePageInfoText(first);
             }
         });
+
+        View jump = findViewById(R.id.btnJumpPage);
+        if (jump != null) jump.setOnClickListener(v -> showJumpDialog());
+    }
+
+    private void updatePageInfoText(int position) {
+        if (pageInfo != null && pageCount > 0) {
+            pageInfo.setText((Math.min(position, pageCount - 1) + 1) + " / " + pageCount);
+        }
+    }
+
+    private int firstVisiblePage() {
+        if (viewPager == null) return 0;
+        RecyclerView.LayoutManager lm = viewPager.getLayoutManager();
+        if (lm instanceof androidx.recyclerview.widget.LinearLayoutManager) {
+            int pos = ((androidx.recyclerview.widget.LinearLayoutManager) lm).findFirstVisibleItemPosition();
+            if (pos != RecyclerView.NO_POSITION) return pos;
+        }
+        return 0;
+    }
+
+    private void showJumpDialog() {
+        if (pageCount <= 0) return;
+        android.widget.EditText input = new android.widget.EditText(this);
+        input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        input.setHint("1 - " + pageCount);
+        android.widget.FrameLayout wrapper = new android.widget.FrameLayout(this);
+        int pad = (int) (20 * getResources().getDisplayMetrics().density);
+        wrapper.setPadding(pad, 0, pad, 0);
+        wrapper.addView(input);
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.da_pdf_jump)
+                .setView(wrapper)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.done, (dialog, which) -> {
+                    int target;
+                    try {
+                        target = Integer.parseInt(input.getText().toString().trim());
+                    } catch (Exception e) {
+                        target = -1;
+                    }
+                    if (target < 1 || target > pageCount) {
+                        Toast.makeText(this, R.string.da_pdf_jump_invalid, Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    jumpToPage(target - 1);
+                })
+                .show();
+    }
+
+    private void jumpToPage(int index) {
+        if (viewPager == null || index < 0 || index >= pageCount) return;
+        // The page you are leaving keeps its zoom, but the target always arrives at fit width.
+        RecyclerView rv = viewPager;
+        RecyclerView.ViewHolder holder = rv.findViewHolderForAdapterPosition(index);
+        if (holder != null) {
+            PdfZoomImageView image = holder.itemView.findViewById(R.id.pageImageView);
+            if (image != null) image.resetZoom();
+        }
+        rv.scrollToPosition(index);
+        updatePageInfoText(index);
     }
 
     private void updatePagerInputForCurrentPage() {
-        RecyclerView rv = (RecyclerView) viewPager.getChildAt(0);
-        RecyclerView.ViewHolder holder = rv.findViewHolderForAdapterPosition(viewPager.getCurrentItem());
-        PdfZoomImageView image = holder == null ? null : holder.itemView.findViewById(R.id.pageImageView);
-        viewPager.setUserInputEnabled(image == null || image.getCurrentScale() <= 1.05f);
+        // Vertical list: the scroll position, not a pager, decides which page is current.
     }
 
     private class PdfPageAdapter extends RecyclerView.Adapter<PdfPageAdapter.PageViewHolder> {
@@ -667,10 +727,9 @@ public class PdfViewerActivity extends BaseActivity {
             final int pos = position;
 
             holder.pageImageView.setScaleChangeListener(scale -> {
-                // Disable ViewPager2 horizontal intercept when zoomed in so user can pan freely
-                if (holder.getBindingAdapterPosition() == viewPager.getCurrentItem()) {
-                    viewPager.setUserInputEnabled(scale <= 1.05f);
-                }
+                // While a page is zoomed the list must not steal the drag.
+                View parent = (View) holder.itemView.getParent();
+                if (parent != null) parent.requestDisallowInterceptTouchEvent(scale > 1.05f);
             });
 
             Bitmap cached = bitmapCache.get(pos);
@@ -726,6 +785,7 @@ public class PdfViewerActivity extends BaseActivity {
                             holder.pageLoading.setVisibility(View.GONE);
                             if (renderedBitmap != null) {
                                 holder.pageImageView.setImageBitmap(renderedBitmap);
+                                applyItemHeight(holder.itemView, holder.pageImageView, renderedBitmap);
                             }
                         }
                     }
@@ -765,6 +825,20 @@ public class PdfViewerActivity extends BaseActivity {
                 pageImageView = itemView.findViewById(R.id.pageImageView);
                 pageLoading = itemView.findViewById(R.id.pageLoading);
             }
+        }
+    }
+
+    /** Gives the list item the page's own aspect ratio so pages stack and scroll naturally. */
+    private void applyItemHeight(View item, PdfZoomImageView image, Bitmap bitmap) {
+        if (item == null || image == null || bitmap == null || bitmap.isRecycled()) return;
+        int width = image.getWidth();
+        if (width <= 0) width = getResources().getDisplayMetrics().widthPixels;
+        if (width <= 0 || bitmap.getWidth() <= 0) return;
+        int height = Math.max(1, (int) ((float) bitmap.getHeight() / bitmap.getWidth() * width));
+        ViewGroup.LayoutParams lp = item.getLayoutParams();
+        if (lp != null && lp.height != height) {
+            lp.height = height;
+            item.setLayoutParams(lp);
         }
     }
 

@@ -96,6 +96,19 @@
                     android:src="@drawable/baseline_open_in_new_24"
                     app:tint="?attr/colorOnSurface" />
 
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnJumpPage"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="34dp"
+                    android:minWidth="0dp"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:text="@string/da_pdf_jump"
+                    android:textSize="12sp" />
+
                 <TextView
                     android:id="@+id/pageInfo"
                     android:layout_width="wrap_content"
@@ -116,10 +129,12 @@
             android:layout_weight="1"
             android:background="@android:color/white">
 
-            <androidx.viewpager2.widget.ViewPager2
+            <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/viewPager"
                 android:layout_width="match_parent"
-                android:layout_height="match_parent" />
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:scrollbars="vertical" />
 
             <View
                 android:id="@+id/brightnessOverlay"

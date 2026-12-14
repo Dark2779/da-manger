@@ -26,7 +26,8 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.widget.Toolbar;
-import androidx.viewpager2.widget.ViewPager2;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -64,7 +65,7 @@ public class PdfEditActivity extends BaseActivity implements PdfAnnotOverlay.Hos
     private ParcelFileDescriptor pfd;
     private int renderWidth;
 
-    private ViewPager2 pager;
+    private RecyclerView pager;
     private TextView pageInfo;
     private ProgressBar loading;
     private LinearLayout penOptions;
@@ -180,18 +181,21 @@ public class PdfEditActivity extends BaseActivity implements PdfAnnotOverlay.Hos
         });
         findViewById(R.id.btnAddPage).setOnClickListener(v -> addBlankPage());
         findViewById(R.id.btnClearPage).setOnClickListener(v -> {
-            model.clearPage(pager.getCurrentItem());
+            model.clearPage(firstVisiblePage());
             refreshCurrentPage();
         });
 
+        pager.setLayoutManager(new LinearLayoutManager(this, LinearLayoutManager.VERTICAL, false));
         adapter = new PageAdapter();
         pager.setAdapter(adapter);
-        pager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
-            @Override public void onPageSelected(int position) {
+        pager.addOnScrollListener(new RecyclerView.OnScrollListener() {
+            @Override public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
                 updatePageInfo();
                 applyToolToVisiblePages();
             }
         });
+        View jump = findViewById(R.id.btnJumpPage);
+        if (jump != null) jump.setOnClickListener(v -> showJumpDialog());
         updatePageInfo();
     }
 
@@ -260,24 +264,70 @@ public class PdfEditActivity extends BaseActivity implements PdfAnnotOverlay.Hos
         return null;
     }
 
+    private int firstVisiblePage() {
+        if (pager == null) return 0;
+        RecyclerView.LayoutManager lm = pager.getLayoutManager();
+        if (lm instanceof LinearLayoutManager) {
+            int pos = ((LinearLayoutManager) lm).findFirstVisibleItemPosition();
+            if (pos != RecyclerView.NO_POSITION) return pos;
+        }
+        return 0;
+    }
+
     private void updatePageInfo() {
         int count = model.size();
-        int current = Math.min(pager.getCurrentItem() + 1, Math.max(count, 1));
+        int current = Math.min(firstVisiblePage() + 1, Math.max(count, 1));
         pageInfo.setText(current + " / " + count);
     }
 
+    private void showJumpDialog() {
+        final int count = model.size();
+        if (count <= 0) return;
+        EditText input = new EditText(this);
+        input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        input.setHint("1 - " + count);
+        FrameLayout wrapper = new FrameLayout(this);
+        int pad = dp(20);
+        wrapper.setPadding(pad, 0, pad, 0);
+        wrapper.addView(input);
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.da_pdf_jump)
+                .setView(wrapper)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.done, (dialog, which) -> {
+                    int target;
+                    try {
+                        target = Integer.parseInt(input.getText().toString().trim());
+                    } catch (Exception ex) {
+                        target = -1;
+                    }
+                    if (target < 1 || target > count) {
+                        Toast.makeText(this, R.string.da_pdf_jump_invalid, Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    jumpToPage(target - 1);
+                })
+                .show();
+    }
+
+    private void jumpToPage(int index) {
+        if (pager == null || index < 0 || index >= model.size()) return;
+        pager.scrollToPosition(index);
+        updatePageInfo();
+    }
+
     private void refreshCurrentPage() {
-        adapter.notifyItemChanged(pager.getCurrentItem());
+        adapter.notifyItemChanged(firstVisiblePage());
     }
 
     private void addBlankPage() {
-        int current = pager.getCurrentItem();
+        int current = firstVisiblePage();
         PdfAnnotModel.Slot slot = model.slot(current);
         float w = slot != null ? slot.widthPt : 595f;
         float h = slot != null ? slot.heightPt : 842f;
         int at = model.insertBlankPage(current, w, h);
         adapter.notifyDataSetChanged();
-        pager.setCurrentItem(at, true);
+        pager.scrollToPosition(at);
         updatePageInfo();
         Toast.makeText(this, R.string.da_pdf_page_added, Toast.LENGTH_SHORT).show();
     }
@@ -402,6 +452,13 @@ public class PdfEditActivity extends BaseActivity implements PdfAnnotOverlay.Hos
 
             int bmpW = renderWidth;
             int bmpH = Math.max(1, (int) (slot.heightPt / Math.max(1f, slot.widthPt) * bmpW));
+
+            int itemWidth = getResources().getDisplayMetrics().widthPixels;
+            ViewGroup.LayoutParams itemLp = holder.itemView.getLayoutParams();
+            if (itemLp != null && itemWidth > 0) {
+                itemLp.height = Math.max(1, (int) (slot.heightPt / Math.max(1f, slot.widthPt) * itemWidth));
+                holder.itemView.setLayoutParams(itemLp);
+            }
 
             holder.overlay.bind(model, pos, slot.widthPt, slot.heightPt, bmpW, bmpH);
             holder.overlay.setTool(tool);

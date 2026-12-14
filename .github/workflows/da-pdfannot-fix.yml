@@ -1,0 +1,113 @@
+name: DA Manger PDF editor fix and build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Write the corrected saver
+        run: |
+          echo 'cGFja2FnZSBpby5naXRodWIuYWJkdXJhemFhcW1vaGFtbWVkLnVpLnZpZXdlci5hbm5vdDsKCmltcG9ydCBhbmRyb2lkLmdyYXBoaWNzLkJpdG1hcDsKaW1wb3J0IGFuZHJvaWQuZ3JhcGhpY3MuQ2FudmFzOwppbXBvcnQgYW5kcm9pZC5ncmFwaGljcy5Db2xvcjsKaW1wb3J0IGFuZHJvaWQuZ3JhcGhpY3MuUGFpbnQ7CmltcG9ydCBhbmRyb2lkLmdyYXBoaWNzLlBhdGg7CmltcG9ydCBhbmRyb2lkLmdyYXBoaWNzLlJlY3RGOwppbXBvcnQgYW5kcm9pZC5ncmFwaGljcy5UeXBlZmFjZTsKaW1wb3J0IGFuZHJvaWQub3MuQnVpbGQ7CgppbXBvcnQgY29tLnRvbV9yb3VzaC5wZGZib3gucGRtb2RlbC5QRERvY3VtZW50OwppbXBvcnQgY29tLnRvbV9yb3VzaC5wZGZib3gucGRtb2RlbC5QRFBhZ2U7CmltcG9ydCBjb20udG9tX3JvdXNoLnBkZmJveC5wZG1vZGVsLlBEUGFnZUNvbnRlbnRTdHJlYW07CmltcG9ydCBjb20udG9tX3JvdXNoLnBkZmJveC5wZG1vZGVsLlBEUGFnZVRyZWU7CmltcG9ydCBjb20udG9tX3JvdXNoLnBkZmJveC5wZG1vZGVsLmNvbW1vbi5QRFJlY3RhbmdsZTsKaW1wb3J0IGNvbS50b21fcm91c2gucGRmYm94LnBkbW9kZWwuZ3JhcGhpY3MuaW1hZ2UuTG9zc2xlc3NGYWN0b3J5OwppbXBvcnQgY29tLnRvbV9yb3VzaC5wZGZib3gucGRtb2RlbC5ncmFwaGljcy5pbWFnZS5QREltYWdlWE9iamVjdDsKCmltcG9ydCBqYXZhLmlvLkZpbGU7CgovKioKICogV3JpdGVzIHRoZSBhbm5vdGF0ZWQgZG9jdW1lbnQgdG8gYSBuZXcgZmlsZSB3aXRoIFBERkJveC4KICoKICogRXhpc3RpbmcgcGFnZXMga2VlcCB0aGVpciBjb250ZW50IGFuZCB0aGVpciB0ZXh0IHN0YXlzIHZlY3RvcjogdGhlIGFubm90YXRpb25zIGFyZSBhcHBlbmRlZCBhcyBhCiAqIG5ldyBjb250ZW50IHN0cmVhbSBvbiB0b3Agb2YgdGhlIHBhZ2UuIEluc2VydGVkIHBhZ2VzIGFyZSByZWFsIHBhZ2VzLiBUeXBlZCB0ZXh0IGlzIHNoYXBlZCBieQogKiBBbmRyb2lkJ3Mgb3duIHRleHQgZW5naW5lIGFuZCwgb24gQW5kcm9pZCA4IGFuZCBuZXdlciwgd3JpdHRlbiBhcyBmaWxsZWQgZ2x5cGggb3V0bGluZXMsIHdoaWNoIGlzCiAqIHdoYXQgbWFrZXMgQXJhYmljIGNvbWUgb3V0IHNoYXBlZCBhbmQgaW4gdGhlIHJpZ2h0IG9yZGVyLiBPbiBvbGRlciByZWxlYXNlcyB0aGUgc2FtZSBzaGFwZWQgdGV4dAogKiBpcyB3cml0dGVuIGFzIGEgc21hbGwgbG9zc2xlc3MgaW1hZ2UgaW5zdGVhZC4KICovCnB1YmxpYyBmaW5hbCBjbGFzcyBQZGZBbm5vdFNhdmVyIHsKCiAgICBwcml2YXRlIFBkZkFubm90U2F2ZXIoKSB7CiAgICB9CgogICAgcHVibGljIHN0YXRpYyB2b2lkIHNhdmUoRmlsZSBzb3VyY2UsIFBkZkFubm90TW9kZWwgbW9kZWwsIEZpbGUgdGFyZ2V0KSB0aHJvd3MgRXhjZXB0aW9uIHsKICAgICAgICBQRERvY3VtZW50IGRvYyA9IFBERG9jdW1lbnQubG9hZChzb3VyY2UpOwogICAgICAgIHRyeSB7CiAgICAgICAgICAgIFBEUGFnZVRyZWUgcGFnZXMgPSBkb2MuZ2V0UGFnZXMoKTsKCiAgICAgICAgICAgIC8vIDEuIEluc2VydCB0aGUgYmxhbmsgcGFnZXMgZmlyc3Qgc28gdGhhdCBzbG90IGkgaXMgcGFnZSBpIGFmdGVyd2FyZHMuCiAgICAgICAgICAgIGZvciAoaW50IGkgPSAwOyBpIDwgbW9kZWwuc2l6ZSgpOyBpKyspIHsKICAgICAgICAgICAgICAgIFBkZkFubm90TW9kZWwuU2xvdCBzbG90ID0gbW9kZWwuc2xvdChpKTsKICAgICAgICAgICAgICAgIGlmIChzbG90ID09IG51bGwgfHwgc2xvdC5zb3VyY2VQYWdlID49IDApIGNvbnRpbnVlOwogICAgICAgICAgICAgICAgUERQYWdlIGJsYW5rID0gbmV3IFBEUGFnZShuZXcgUERSZWN0YW5nbGUoc2xvdC53aWR0aFB0LCBzbG90LmhlaWdodFB0KSk7CiAgICAgICAgICAgICAgICBpZiAoaSA+PSBwYWdlcy5nZXRDb3VudCgpKSB7CiAgICAgICAgICAgICAgICAgICAgcGFnZXMuYWRkKGJsYW5rKTsKICAgICAgICAgICAgICAgIH0gZWxzZSB7CiAgICAgICAgICAgICAgICAgICAgcGFnZXMuaW5zZXJ0QmVmb3JlKGJsYW5rLCBwYWdlcy5nZXQoaSkpOwogICAgICAgICAgICAgICAgfQogICAgICAgICAgICB9CgogICAgICAgICAgICAvLyAyLiBBcHBlbmQgdGhlIGFubm90YXRpb25zIG9mIGV2ZXJ5IHBhZ2UgdGhhdCBoYXMgYW55LgogICAgICAgICAgICBmb3IgKGludCBpID0gMDsgaSA8IG1vZGVsLnNpemUoKSAmJiBpIDwgcGFnZXMuZ2V0Q291bnQoKTsgaSsrKSB7CiAgICAgICAgICAgICAgICBQZGZBbm5vdE1vZGVsLlNsb3Qgc2xvdCA9IG1vZGVsLnNsb3QoaSk7CiAgICAgICAgICAgICAgICBpZiAoc2xvdCA9PSBudWxsIHx8IHNsb3Qub3BzLmlzRW1wdHkoKSkgY29udGludWU7CiAgICAgICAgICAgICAgICBkcmF3U2xvdChkb2MsIHBhZ2VzLmdldChpKSwgc2xvdCk7CiAgICAgICAgICAgIH0KCiAgICAgICAgICAgIGRvYy5zYXZlKHRhcmdldCk7CiAgICAgICAgfSBmaW5hbGx5IHsKICAgICAgICAgICAgdHJ5IHsKICAgICAgICAgICAgICAgIGRvYy5jbG9zZSgpOwogICAgICAgICAgICB9IGNhdGNoIChFeGNlcHRpb24gaWdub3JlZCkgewogICAgICAgICAgICB9CiAgICAgICAgfQogICAgfQoKICAgIHByaXZhdGUgc3RhdGljIHZvaWQgZHJhd1Nsb3QoUEREb2N1bWVudCBkb2MsIFBEUGFnZSBwYWdlLCBQZGZBbm5vdE1vZGVsLlNsb3Qgc2xvdCkgdGhyb3dzIEV4Y2VwdGlvbiB7CiAgICAgICAgUERSZWN0YW5nbGUgYm94ID0gcGFnZS5nZXRNZWRpYUJveCgpOwogICAgICAgIGZsb2F0IGhlaWdodCA9IGJveC5nZXRIZWlnaHQoKTsKICAgICAgICB0cnkgKFBEUGFnZUNvbnRlbnRTdHJlYW0gY3MgPSBuZXcgUERQYWdlQ29udGVudFN0cmVhbShkb2MsIHBhZ2UsCiAgICAgICAgICAgICAgICBQRFBhZ2VDb250ZW50U3RyZWFtLkFwcGVuZE1vZGUuQVBQRU5ELCB0cnVlLCB0cnVlKSkgewogICAgICAgICAgICBmb3IgKFBkZkFubm90TW9kZWwuT3Agb3AgOiBzbG90Lm9wcykgewogICAgICAgICAgICAgICAgaWYgKG9wIGluc3RhbmNlb2YgUGRmQW5ub3RNb2RlbC5QZW5PcCkgewogICAgICAgICAgICAgICAgICAgIGRyYXdQZW4oY3MsIChQZGZBbm5vdE1vZGVsLlBlbk9wKSBvcCwgaGVpZ2h0KTsKICAgICAgICAgICAgICAgIH0gZWxzZSBpZiAob3AgaW5zdGFuY2VvZiBQZGZBbm5vdE1vZGVsLldoaXRlb3V0T3ApIHsKICAgICAgICAgICAgICAgICAgICBkcmF3V2hpdGVvdXQoY3MsIChQZGZBbm5vdE1vZGVsLldoaXRlb3V0T3ApIG9wLCBoZWlnaHQpOwogICAgICAgICAgICAgICAgfSBlbHNlIGlmIChvcCBpbnN0YW5jZW9mIFBkZkFubm90TW9kZWwuVGV4dE9wKSB7CiAgICAgICAgICAgICAgICAgICAgZHJhd1RleHQoZG9jLCBjcywgKFBkZkFubm90TW9kZWwuVGV4dE9wKSBvcCwgaGVpZ2h0KTsKICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgfQogICAgICAgIH0KICAgIH0KCiAgICBwcml2YXRlIHN0YXRpYyB2b2lkIGRyYXdQZW4oUERQYWdlQ29udGVudFN0cmVhbSBjcywgUGRmQW5ub3RNb2RlbC5QZW5PcCBwZW4sIGZsb2F0IGhlaWdodCkgdGhyb3dzIEV4Y2VwdGlvbiB7CiAgICAgICAgZmxvYXRbXSBwdHMgPSBwZW4ucHRzOwogICAgICAgIGlmIChwdHMubGVuZ3RoIDwgNCkgcmV0dXJuOwogICAgICAgIGludCByZ2IgPSBwZW4uY29sb3I7CiAgICAgICAgY3Muc2V0U3Ryb2tpbmdDb2xvcihDb2xvci5yZWQocmdiKSwgQ29sb3IuZ3JlZW4ocmdiKSwgQ29sb3IuYmx1ZShyZ2IpKTsKICAgICAgICBjcy5zZXRMaW5lV2lkdGgoTWF0aC5tYXgoMC4yZiwgcGVuLndpZHRoUHQpKTsKICAgICAgICBjcy5zZXRMaW5lQ2FwU3R5bGUoMSk7CiAgICAgICAgY3Muc2V0TGluZUpvaW5TdHlsZSgxKTsKICAgICAgICBjcy5tb3ZlVG8ocHRzWzBdLCBoZWlnaHQgLSBwdHNbMV0pOwogICAgICAgIGZvciAoaW50IGkgPSAyOyBpICsgMSA8IHB0cy5sZW5ndGg7IGkgKz0gMikgewogICAgICAgICAgICBjcy5saW5lVG8ocHRzW2ldLCBoZWlnaHQgLSBwdHNbaSArIDFdKTsKICAgICAgICB9CiAgICAgICAgY3Muc3Ryb2tlKCk7CiAgICB9CgogICAgcHJpdmF0ZSBzdGF0aWMgdm9pZCBkcmF3V2hpdGVvdXQoUERQYWdlQ29udGVudFN0cmVhbSBjcywgUGRmQW5ub3RNb2RlbC5XaGl0ZW91dE9wIG9wLCBmbG9hdCBoZWlnaHQpIHRocm93cyBFeGNlcHRpb24gewogICAgICAgIFJlY3RGIHIgPSBvcC5yZWN0OwogICAgICAgIGZsb2F0IHcgPSByLndpZHRoKCk7CiAgICAgICAgZmxvYXQgaCA9IHIuaGVpZ2h0KCk7CiAgICAgICAgaWYgKHcgPD0gMGYgfHwgaCA8PSAwZikgcmV0dXJuOwogICAgICAgIGNzLnNldE5vblN0cm9raW5nQ29sb3IoMjU1LCAyNTUsIDI1NSk7CiAgICAgICAgY3MuYWRkUmVjdChyLmxlZnQsIGhlaWdodCAtIHIudG9wIC0gaCwgdywgaCk7CiAgICAgICAgY3MuZmlsbCgpOwogICAgfQoKICAgIHByaXZhdGUgc3RhdGljIHZvaWQgZHJhd1RleHQoUEREb2N1bWVudCBkb2MsIFBEUGFnZUNvbnRlbnRTdHJlYW0gY3MsIFBkZkFubm90TW9kZWwuVGV4dE9wIG9wLCBmbG9hdCBoZWlnaHQpIHRocm93cyBFeGNlcHRpb24gewogICAgICAgIGlmIChvcC50ZXh0ID09IG51bGwgfHwgb3AudGV4dC50cmltKCkuaXNFbXB0eSgpKSByZXR1cm47CiAgICAgICAgUGFpbnQgcGFpbnQgPSBuZXcgUGFpbnQoUGFpbnQuQU5USV9BTElBU19GTEFHKTsKICAgICAgICBwYWludC5zZXRUeXBlZmFjZShUeXBlZmFjZS5jcmVhdGUoInNhbnMtc2VyaWYiLCBUeXBlZmFjZS5OT1JNQUwpKTsKICAgICAgICBwYWludC5zZXRUZXh0U2l6ZShNYXRoLm1heCgxZiwgb3Auc2l6ZVB0KSk7CiAgICAgICAgcGFpbnQuc2V0VGV4dEFsaWduKFBhaW50LkFsaWduLlJJR0hUKTsKCiAgICAgICAgaW50IHJnYiA9IG9wLmNvbG9yOwogICAgICAgIGNzLnNldE5vblN0cm9raW5nQ29sb3IoQ29sb3IucmVkKHJnYiksIENvbG9yLmdyZWVuKHJnYiksIENvbG9yLmJsdWUocmdiKSk7CgogICAgICAgIGZsb2F0IGxpbmVIZWlnaHQgPSBvcC5zaXplUHQgKiAxLjMyZjsKICAgICAgICBmbG9hdCBiYXNlbGluZSA9IG9wLnJlY3QudG9wICsgb3Auc2l6ZVB0OwogICAgICAgIGZsb2F0IHggPSBvcC5yZWN0LnJpZ2h0IC0gMWY7CiAgICAgICAgU3RyaW5nW10gbGluZXMgPSBvcC50ZXh0LnNwbGl0KCJcbiIpOwogICAgICAgIGJvb2xlYW4gb3V0bGluZXMgPSBCdWlsZC5WRVJTSU9OLlNES19JTlQgPj0gMjY7CiAgICAgICAgZm9yIChTdHJpbmcgbGluZSA6IGxpbmVzKSB7CiAgICAgICAgICAgIGlmICghbGluZS5pc0VtcHR5KCkpIHsKICAgICAgICAgICAgICAgIGlmIChvdXRsaW5lcykgewogICAgICAgICAgICAgICAgICAgIFBhdGggcGF0aCA9IG5ldyBQYXRoKCk7CiAgICAgICAgICAgICAgICAgICAgcGFpbnQuZ2V0VGV4dFBhdGgobGluZSwgMCwgbGluZS5sZW5ndGgoKSwgeCwgYmFzZWxpbmUsIHBhdGgpOwogICAgICAgICAgICAgICAgICAgIGFwcGVuZFBhdGgoY3MsIHBhdGgsIGhlaWdodCk7CiAgICAgICAgICAgICAgICAgICAgY3MuZmlsbCgpOwogICAgICAgICAgICAgICAgfSBlbHNlIHsKICAgICAgICAgICAgICAgICAgICBkcmF3VGV4dEFzSW1hZ2UoZG9jLCBjcywgcGFpbnQsIGxpbmUsIG9wLCBiYXNlbGluZSwgaGVpZ2h0KTsKICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgfQogICAgICAgICAgICBiYXNlbGluZSArPSBsaW5lSGVpZ2h0OwogICAgICAgIH0KICAgIH0KCiAgICAvKiogT2xkIHJlbGVhc2VzIGNhbm5vdCBleHBvc2UgdGhlIGdseXBoIG91dGxpbmUsIHNvIHRoZSBzaGFwZWQgbGluZSBpcyBkcmF3biBhcyBhbiBpbWFnZS4gKi8KICAgIHByaXZhdGUgc3RhdGljIHZvaWQgZHJhd1RleHRBc0ltYWdlKFBERG9jdW1lbnQgZG9jLCBQRFBhZ2VDb250ZW50U3RyZWFtIGNzLCBQYWludCBwYWludCwgU3RyaW5nIGxpbmUsCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBQZGZBbm5vdE1vZGVsLlRleHRPcCBvcCwgZmxvYXQgYmFzZWxpbmUsIGZsb2F0IGhlaWdodCkgdGhyb3dzIEV4Y2VwdGlvbiB7CiAgICAgICAgZmxvYXQgd2lkdGhQdCA9IE1hdGgubWF4KDFmLCBwYWludC5tZWFzdXJlVGV4dChsaW5lKSk7CiAgICAgICAgZmxvYXQgYm94SGVpZ2h0UHQgPSBvcC5zaXplUHQgKiAxLjVmOwogICAgICAgIGZsb2F0IHNjYWxlID0gNGY7CiAgICAgICAgaW50IHcgPSBNYXRoLm1heCgxLCAoaW50KSAod2lkdGhQdCAqIHNjYWxlKSk7CiAgICAgICAgaW50IGggPSBNYXRoLm1heCgxLCAoaW50KSAoYm94SGVpZ2h0UHQgKiBzY2FsZSkpOwogICAgICAgIEJpdG1hcCBibXAgPSBCaXRtYXAuY3JlYXRlQml0bWFwKHcsIGgsIEJpdG1hcC5Db25maWcuQVJHQl84ODg4KTsKICAgICAgICBDYW52YXMgY2FudmFzID0gbmV3IENhbnZhcyhibXApOwogICAgICAgIFBhaW50IGRyYXcgPSBuZXcgUGFpbnQocGFpbnQpOwogICAgICAgIGRyYXcuc2V0VGV4dFNpemUob3Auc2l6ZVB0ICogc2NhbGUpOwogICAgICAgIGRyYXcuc2V0VGV4dEFsaWduKFBhaW50LkFsaWduLkxFRlQpOwogICAgICAgIGNhbnZhcy5kcmF3VGV4dChsaW5lLCAwZiwgKGJhc2VsaW5lIC0gKGJhc2VsaW5lIC0gb3Auc2l6ZVB0KSkgKiAwZiArIG9wLnNpemVQdCAqIHNjYWxlLCBkcmF3KTsKICAgICAgICBQREltYWdlWE9iamVjdCBpbWFnZSA9IExvc3NsZXNzRmFjdG9yeS5jcmVhdGVGcm9tSW1hZ2UoZG9jLCBibXApOwogICAgICAgIGNzLmRyYXdJbWFnZShpbWFnZSwgb3AucmVjdC5yaWdodCAtIHdpZHRoUHQsIGhlaWdodCAtIGJhc2VsaW5lIC0gYm94SGVpZ2h0UHQgKiAwLjJmLCB3aWR0aFB0LCBib3hIZWlnaHRQdCk7CiAgICAgICAgYm1wLnJlY3ljbGUoKTsKICAgIH0KCiAgICBwcml2YXRlIHN0YXRpYyB2b2lkIGFwcGVuZFBhdGgoUERQYWdlQ29udGVudFN0cmVhbSBjcywgUGF0aCBwYXRoLCBmbG9hdCBoZWlnaHQpIHRocm93cyBFeGNlcHRpb24gewogICAgICAgIGZsb2F0W10gZGF0YSA9IHBhdGguYXBwcm94aW1hdGUoMC4xMmYpOwogICAgICAgIGludCBpID0gMDsKICAgICAgICBib29sZWFuIHN0YXJ0ZWQgPSBmYWxzZTsKICAgICAgICB3aGlsZSAoaSA8IGRhdGEubGVuZ3RoKSB7CiAgICAgICAgICAgIGludCB2ZXJiID0gKGludCkgZGF0YVtpKytdOwogICAgICAgICAgICBzd2l0Y2ggKHZlcmIpIHsKICAgICAgICAgICAgICAgIGNhc2UgMDogLy8gbW92ZQogICAgICAgICAgICAgICAgICAgIGlmIChpICsgMSA8IGRhdGEubGVuZ3RoKSB7CiAgICAgICAgICAgICAgICAgICAgICAgIGNzLm1vdmVUbyhkYXRhW2ldLCBoZWlnaHQgLSBkYXRhW2kgKyAxXSk7CiAgICAgICAgICAgICAgICAgICAgICAgIGkgKz0gMjsKICAgICAgICAgICAgICAgICAgICAgICAgc3RhcnRlZCA9IHRydWU7CiAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgIGJyZWFrOwogICAgICAgICAgICAgICAgY2FzZSAxOiAvLyBsaW5lCiAgICAgICAgICAgICAgICAgICAgaWYgKGkgKyAxIDwgZGF0YS5sZW5ndGggJiYgc3RhcnRlZCkgewogICAgICAgICAgICAgICAgICAgICAgICBjcy5saW5lVG8oZGF0YVtpXSwgaGVpZ2h0IC0gZGF0YVtpICsgMV0pOwogICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICBpICs9IDI7CiAgICAgICAgICAgICAgICAgICAgYnJlYWs7CiAgICAgICAgICAgICAgICBjYXNlIDI6IC8vIHF1YWQKICAgICAgICAgICAgICAgICAgICBpZiAoaSArIDMgPCBkYXRhLmxlbmd0aCAmJiBzdGFydGVkKSB7CiAgICAgICAgICAgICAgICAgICAgICAgIGNzLmN1cnZlVG8oZGF0YVtpXSwgaGVpZ2h0IC0gZGF0YVtpICsgMV0sIGRhdGFbaSArIDJdLCBoZWlnaHQgLSBkYXRhW2kgKyAzXSwKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBkYXRhW2kgKyAyXSwgaGVpZ2h0IC0gZGF0YVtpICsgM10pOwogICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICBpICs9IDQ7CiAgICAgICAgICAgICAgICAgICAgYnJlYWs7CiAgICAgICAgICAgICAgICBjYXNlIDQ6IC8vIGN1YmljCiAgICAgICAgICAgICAgICAgICAgaWYgKGkgKyA1IDwgZGF0YS5sZW5ndGggJiYgc3RhcnRlZCkgewogICAgICAgICAgICAgICAgICAgICAgICBjcy5jdXJ2ZVRvKGRhdGFbaV0sIGhlaWdodCAtIGRhdGFbaSArIDFdLCBkYXRhW2kgKyAyXSwgaGVpZ2h0IC0gZGF0YVtpICsgM10sCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgZGF0YVtpICsgNF0sIGhlaWdodCAtIGRhdGFbaSArIDVdKTsKICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgaSArPSA2OwogICAgICAgICAgICAgICAgICAgIGJyZWFrOwogICAgICAgICAgICAgICAgY2FzZSA1OiAvLyBjbG9zZQogICAgICAgICAgICAgICAgICAgIGlmIChzdGFydGVkKSBjcy5jbG9zZVBhdGgoKTsKICAgICAgICAgICAgICAgICAgICBicmVhazsKICAgICAgICAgICAgICAgIGRlZmF1bHQ6CiAgICAgICAgICAgICAgICAgICAgLy8gVW5rbm93biB2ZXJiOiBzdG9wIHJhdGhlciB0aGFuIHdyaXRlIGdhcmJhZ2UgaW50byB0aGUgcGFnZS4KICAgICAgICAgICAgICAgICAgICByZXR1cm47CiAgICAgICAgICAgIH0KICAgICAgICB9CiAgICB9CgogICAgLyoqIFN1Z2dlc3RlZCBvdXRwdXQgZmlsZSBuZXh0IHRvIHRoZSBzb3VyY2UsIG5ldmVyIG92ZXJ3cml0aW5nIGFueXRoaW5nLiAqLwogICAgcHVibGljIHN0YXRpYyBGaWxlIHN1Z2dlc3RlZFRhcmdldChGaWxlIHNvdXJjZSkgewogICAgICAgIFN0cmluZyBuYW1lID0gc291cmNlLmdldE5hbWUoKTsKICAgICAgICBpbnQgZG90ID0gbmFtZS5sYXN0SW5kZXhPZignLicpOwogICAgICAgIFN0cmluZyBiYXNlID0gZG90ID4gMCA/IG5hbWUuc3Vic3RyaW5nKDAsIGRvdCkgOiBuYW1lOwogICAgICAgIFN0cmluZyBleHQgPSBkb3QgPiAwID8gbmFtZS5zdWJzdHJpbmcoZG90KSA6ICIucGRmIjsKICAgICAgICBGaWxlIGRpciA9IHNvdXJjZS5nZXRQYXJlbnRGaWxlKCk7CiAgICAgICAgZm9yIChpbnQgaSA9IDE7IGkgPCA1MDA7IGkrKykgewogICAgICAgICAgICBTdHJpbmcgY2FuZGlkYXRlID0gaSA9PSAxID8gYmFzZSArICIgKNmF2LnYr9mR2YQpIiArIGV4dCA6IGJhc2UgKyAiICjZhdi52K/ZkdmEICIgKyBpICsgIikiICsgZXh0OwogICAgICAgICAgICBGaWxlIGYgPSBuZXcgRmlsZShkaXIsIGNhbmRpZGF0ZSk7CiAgICAgICAgICAgIGlmICghZi5leGlzdHMoKSkgcmV0dXJuIGY7CiAgICAgICAgfQogICAgICAgIHJldHVybiBuZXcgRmlsZShkaXIsIGJhc2UgKyAiICjZhdi52K/ZkdmEICIgKyBTeXN0ZW0uY3VycmVudFRpbWVNaWxsaXMoKSArICIpIiArIGV4dCk7CiAgICB9Cn0K' | base64 -d > app/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/annot/PdfAnnotSaver.java
+          head -3 app/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/annot/PdfAnnotSaver.java
+          grep -c 'com.tom_roush.pdfbox' app/src/main/java/io/github/abdurazaaqmohammed/ui/viewer/annot/PdfAnnotSaver.java
+
+      - name: Commit and push
+        run: |
+          git config user.name "DA Manger release bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A
+          git commit -m "PDF editor: use the com.tom_roush.pdfbox package names"
+          git push origin HEAD:main
+
+  build:
+    needs: patch
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Decode signing keystore
+        env:
+          RELEASE_KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$RELEASE_KEYSTORE_B64" ]; then
+            echo "RELEASE_KEYSTORE_B64 secret is missing" >&2
+            exit 1
+          fi
+          printf '%s' "$RELEASE_KEYSTORE_B64" | base64 -d > app/da-release.jks
+          ls -l app/da-release.jks
+
+      - name: Grant execute permission
+        run: chmod +x gradlew
+
+      - name: Patch incompatible Material attribute
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          old = "android.R.attr.colorPrimaryContainer"
+          new = "com.google.android.material.R.attr.colorPrimary"
+
+          count = 0
+          for path in Path(".").rglob("*.java"):
+              source = path.read_text()
+              updated = source.replace(old, new)
+              if updated != source:
+                  path.write_text(updated)
+                  count += source.count(old)
+                  print(f"Patched: {path}")
+
+          print(f"Total replacements: {count}")
+          PY
+
+      - name: Build signed APK
+        env:
+          RELEASE_STORE_FILE: da-release.jks
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: ./gradlew assembleFullRelease
+
+      - name: Check signature, size and checksum
+        run: |
+          set -e
+          mapfile -t apks < <(find app/build/outputs/apk -type f -name '*.apk' | sort)
+          if (( ${#apks[@]} == 0 )); then
+            echo "No APK files were produced" >&2
+            exit 1
+          fi
+          AS="$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | tail -1)"
+          for apk in "${apks[@]}"; do
+            echo "== $apk"
+            ls -l "$apk"
+            sha256sum "$apk"
+            "$AS" verify --print-certs "$apk"
+          done
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: da-manger-apk
+          path: app/build/outputs/apk/**/*.apk
+          if-no-files-found: error

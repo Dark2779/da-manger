@@ -4360,7 +4360,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         checkPendingEditorResult(intent);
     }
 
-    @Override
     /** Set once per process so the notice cannot reappear on every resume. */
     private static boolean interruptedNoticeShown;
 
@@ -4392,6 +4391,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         }
     }
 
+    @Override
     protected void onResume() {
         super.onResume();
         maybeReportInterruptedOperations();

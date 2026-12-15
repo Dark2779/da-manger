@@ -344,7 +344,6 @@ public class ProgressManager {
             activity.getApplication().registerActivityLifecycleCallbacks(destroyWatcher);
         } catch (RuntimeException ignored) {
         }
-        initChannel();
     }
 
     // =======================================================================

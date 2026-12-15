@@ -183,6 +183,7 @@ public final class TunnelActivity extends BaseActivity
         // broken in the middle reads as a broken link, so the line never wraps
         // and the text is never shrunk to fit: the copy button is the way to
         // take the whole thing.
+        urlView.setTextDirection(View.TEXT_DIRECTION_LTR);
         urlView.setSingleLine(true);
         urlView.setHorizontallyScrolling(true);
         urlView.setEllipsize(null);
@@ -190,6 +191,10 @@ public final class TunnelActivity extends BaseActivity
         urlView.setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NONE);
         urlScroll = new HorizontalScrollView(this);
         urlScroll.setHorizontalScrollBarEnabled(false);
+        // The screen is right to left, but the URL is not: without this the
+        // scroll view starts at the end of the line and the first thing on
+        // screen is the tail of the host name.
+        urlScroll.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         urlScroll.addView(urlView, new android.widget.FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         LinearLayout.LayoutParams urlParams = new LinearLayout.LayoutParams(

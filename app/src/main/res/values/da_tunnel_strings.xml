@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Public tunnel screen and notification. -->
+<resources>
+    <string name="da_tunnel_title">Public tunnel</string>
+    <string name="da_tunnel_subtitle">Give any local port a public https link</string>
+    <string name="da_tunnel_channel">Public tunnel</string>
+    <string name="da_tunnel_intro">Enter the port a local server on this phone is listening on. The tunnel gives it a public https address that works from anywhere.</string>
+    <string name="da_tunnel_port_hint">Port, for example 8080</string>
+    <string name="da_tunnel_start">Start</string>
+    <string name="da_tunnel_stop">Stop</string>
+    <string name="da_tunnel_copy">Copy link</string>
+    <string name="da_tunnel_copied">Link copied.</string>
+    <string name="da_tunnel_idle">Not running.</string>
+    <string name="da_tunnel_starting">Starting, waiting for the address from Cloudflare.</string>
+    <string name="da_tunnel_stopping">Stopping.</string>
+    <string name="da_tunnel_running">Running. The link below is live.</string>
+    <string name="da_tunnel_stopped">Stopped.</string>
+    <string name="da_tunnel_failed">Could not start: %1$s</string>
+    <string name="da_tunnel_failed_notification">Failed: %1$s</string>
+    <string name="da_tunnel_bad_port">That is not a valid port.</string>
+    <string name="da_tunnel_unavailable">The tunnel is not available in this build on this device. It ships for arm64 phones only.</string>
+    <string name="da_tunnel_warning">This link is public. Anyone who has it can reach that port until you stop the tunnel. If the local server asks for a PIN or a token, keep it on, and stop the tunnel when you are done.</string>
+</resources>

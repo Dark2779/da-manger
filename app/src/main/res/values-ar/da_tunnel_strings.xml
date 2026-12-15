@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- شاشة النفق العام والإشعار. -->
+<resources>
+    <string name="da_tunnel_title">نفق عام</string>
+    <string name="da_tunnel_subtitle">افتخ لأي بورت محلي لينك https من أي مكان</string>
+    <string name="da_tunnel_channel">النفق العام</string>
+    <string name="da_tunnel_intro">اكتب رقم البورت اللي سيرفر على التليفون سامع عليه. النفق بيدي البورت ده عنوان https عام يشتغل من أي مكان.</string>
+    <string name="da_tunnel_port_hint">البورت، مثلًا 8080</string>
+    <string name="da_tunnel_start">تشغيل</string>
+    <string name="da_tunnel_stop">إيقاف</string>
+    <string name="da_tunnel_copy">نسخ اللينك</string>
+    <string name="da_tunnel_copied">اللينك اتنسخ.</string>
+    <string name="da_tunnel_idle">مش شغال.</string>
+    <string name="da_tunnel_starting">بيبدأ، مستني العنوان من كلاودفلير.</string>
+    <string name="da_tunnel_stopping">بيوقف.</string>
+    <string name="da_tunnel_running">شغال. اللينك اللي تحت شغال دلوقتي.</string>
+    <string name="da_tunnel_stopped">اتوقف.</string>
+    <string name="da_tunnel_failed">مقدرتش يبدأ: %1$s</string>
+    <string name="da_tunnel_failed_notification">فشل: %1$s</string>
+    <string name="da_tunnel_bad_port">ده مش بورت صح.</string>
+    <string name="da_tunnel_unavailable">النفق مش موجود في النسخة دي على الجهاز ده. بينزل لأجهزة arm64 بس.</string>
+    <string name="da_tunnel_warning">اللينك ده عام. أي حد معاه اللينك يقدر يوصل للبورت ده لحد ما توقف النفق. لو السيرفر بيطلب PIN أو توكن سيبه شغال، واقفل النفق لما تخلص.</string>
+</resources>

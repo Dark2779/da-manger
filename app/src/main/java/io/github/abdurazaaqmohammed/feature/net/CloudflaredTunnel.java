@@ -5,11 +5,17 @@ import android.os.Handler;
 import android.os.Looper;
 import android.text.TextUtils;
 
+import io.github.abdurazaaqmohammed.util.misc.AppLogs;
+
 import java.io.BufferedReader;
+import java.io.BufferedWriter;
 import java.io.File;
+import java.io.FileWriter;
 import java.io.InputStreamReader;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -35,6 +41,9 @@ public final class CloudflaredTunnel {
     private static final Pattern URL_PATTERN =
             Pattern.compile("https://[a-z0-9-]+\\.trycloudflare\\.com");
     private static final String BINARY_NAME = "libcloudflared.so";
+    /** How many of the child's last lines are kept for the screen. */
+    private static final int TAIL_LINES = 200;
+    private static final List<String> TAIL = Collections.synchronizedList(new ArrayList<>());
 
     private static final List<Listener> LISTENERS = new CopyOnWriteArrayList<>();
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
@@ -80,6 +89,18 @@ public final class CloudflaredTunnel {
         return port;
     }
 
+    /**
+     * The last lines cloudflared printed, oldest first.
+     *
+     * <p>Nothing is filtered out of it: when the process dies the last line is
+     * usually the one that says why, and a tidy summary would hide it.
+     */
+    public static String output() {
+        synchronized (TAIL) {
+            return TextUtils.join("\n", new ArrayList<>(TAIL));
+        }
+    }
+
     public static void addListener(Listener listener) {
         if (listener != null && !LISTENERS.contains(listener)) LISTENERS.add(listener);
     }
@@ -119,9 +140,30 @@ public final class CloudflaredTunnel {
         }
         port = localPort;
         publish(State.STARTING, null, "starting cloudflared");
+        synchronized (TAIL) {
+            TAIL.clear();
+        }
+        // An app sandbox has no HOME, no TMPDIR and no /etc/resolv.conf of its
+        // own. cloudflared derives config, metrics and temp paths from those, so
+        // point them at app-private directories it can actually write.
+        File home = new File(context.getFilesDir(), "tunnel/home");
+        File temp = new File(context.getFilesDir(), "tunnel/tmp");
+        File config = new File(context.getFilesDir(), "tunnel/config");
+        home.mkdirs();
+        temp.mkdirs();
+        config.mkdirs();
         try {
+            // --protocol http2 for now: QUIC needs UDP, and if the sandbox drops
+            // UDP the process can die before it falls back on its own.
             ProcessBuilder builder = new ProcessBuilder(binary.getAbsolutePath(),
-                    "tunnel", "--no-autoupdate", "--url", "http://127.0.0.1:" + localPort);
+                    "tunnel", "--no-autoupdate", "--protocol", "http2",
+                    "--url", "http://127.0.0.1:" + localPort);
+            Map<String, String> env = builder.environment();
+            env.put("HOME", home.getAbsolutePath());
+            env.put("TMPDIR", temp.getAbsolutePath());
+            env.put("TMP", temp.getAbsolutePath());
+            env.put("XDG_CONFIG_HOME", config.getAbsolutePath());
+            builder.directory(home);
             builder.redirectErrorStream(true);
             process = builder.start();
         } catch (Exception e) {
@@ -138,9 +180,27 @@ public final class CloudflaredTunnel {
     private static void readOutput(Context context) {
         Process current = process;
         if (current == null) return;
+        BufferedWriter log = null;
+        try {
+            File file = AppLogs.newLogFile("tunnel");
+            log = new BufferedWriter(new FileWriter(file, true));
+            log.write("cloudflared bundled binary: " + BINARY_NAME + "\n");
+            log.write("port: " + port + "\n");
+        } catch (Exception ignored) {
+            log = null;
+        }
         try (BufferedReader in = new BufferedReader(new InputStreamReader(current.getInputStream()))) {
             String line;
             while ((line = in.readLine()) != null) {
+                keep(line);
+                if (log != null) {
+                    try {
+                        log.write(line);
+                        log.write("\n");
+                        log.flush();
+                    } catch (Exception ignored) {
+                    }
+                }
                 if (TextUtils.isEmpty(url)) {
                     Matcher matcher = URL_PATTERN.matcher(line);
                     if (matcher.find()) {
@@ -149,6 +209,10 @@ public final class CloudflaredTunnel {
                     }
                 }
             }
+        } catch (Exception ignored) {
+        }
+        try {
+            if (log != null) log.close();
         } catch (Exception ignored) {
         }
         // The reader ends when the process does.
@@ -165,8 +229,17 @@ public final class CloudflaredTunnel {
         } else {
             publish(State.IDLE, null, "cloudflared exited");
         }
+        keep("exit code " + exit);
         process = null;
         TunnelService.refreshNotification(context);
+    }
+
+    /** Keeps the newest lines, drops the oldest, so memory stays bounded. */
+    private static void keep(String line) {
+        synchronized (TAIL) {
+            TAIL.add(line);
+            while (TAIL.size() > TAIL_LINES) TAIL.remove(0);
+        }
     }
 
     /** Stops the child process. Safe to call when nothing is running. */

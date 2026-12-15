@@ -20,4 +20,7 @@
     <string name="da_tunnel_bad_port">ده مش بورت صح.</string>
     <string name="da_tunnel_unavailable">النفق مش موجود في النسخة دي على الجهاز ده. بينزل لأجهزة arm64 بس.</string>
     <string name="da_tunnel_warning">اللينك ده عام. أي حد معاه اللينك يقدر يوصل للبورت ده لحد ما توقف النفق. لو السيرفر بيطلب PIN أو توكن سيبه شغال، واقفل النفق لما تخلص.</string>
+    <string name="da_tunnel_output_title">آخر كلام cloudflared</string>
+    <string name="da_tunnel_copy_output">نسخ التفاصيل</string>
+    <string name="da_tunnel_output_copied">التفاصيل اتنسخت.</string>
 </resources>

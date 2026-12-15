@@ -20,4 +20,7 @@
     <string name="da_tunnel_bad_port">That is not a valid port.</string>
     <string name="da_tunnel_unavailable">The tunnel is not available in this build on this device. It ships for arm64 phones only.</string>
     <string name="da_tunnel_warning">This link is public. Anyone who has it can reach that port until you stop the tunnel. If the local server asks for a PIN or a token, keep it on, and stop the tunnel when you are done.</string>
+    <string name="da_tunnel_output_title">What cloudflared said</string>
+    <string name="da_tunnel_copy_output">Copy the details</string>
+    <string name="da_tunnel_output_copied">Details copied.</string>
 </resources>

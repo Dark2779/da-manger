@@ -216,6 +216,7 @@ public abstract class BaseActivity extends AppCompatActivity {
         if (getIntent() != null && getIntent().getBooleanExtra("restore_progress", false)) {
             getIntent().removeExtra("restore_progress");
             ProgressManager.restoreHidden();
+            showDetachedOperationsIfAny();
         }
         // Pick up a font changed in Settings while this activity was in background.
         if (appliedFontEpoch != AppFont.currentEpoch()) recreate();
@@ -230,6 +231,21 @@ public abstract class BaseActivity extends AppCompatActivity {
                 && appliedThemeEpoch == ThemeRegistry.currentEpoch()) {
             View decor = getWindow() == null ? null : getWindow().getDecorView();
             if (decor != null) decor.post(() -> applyToolbarTitleFonts(decor));
+        }
+    }
+
+    /**
+     * Opens the operation list when a running operation outlived its screen.
+     *
+     * <p>Tapping the notification lands here; a hidden dialog comes back through
+     * {@link ProgressManager#restoreHidden()}, but an operation whose activity is
+     * gone has no dialog to restore, so the list is the screen that shows it.
+     */
+    private void showDetachedOperationsIfAny() {
+        if (!ProgressManager.hasDetachedOperations()) return;
+        try {
+            io.github.abdurazaaqmohammed.feature.files.OperationTasksDialog.show(this);
+        } catch (RuntimeException ignored) {
         }
     }
 
@@ -263,6 +279,7 @@ public abstract class BaseActivity extends AppCompatActivity {
         super.onNewIntent(intent);
         if (intent != null && intent.getBooleanExtra("restore_progress", false)) {
             ProgressManager.restoreHidden();
+            showDetachedOperationsIfAny();
         }
         MinimizedEditors.ParkedState incoming = MinimizedEditors.takePendingParkedState(intent);
         if (incoming != null) {

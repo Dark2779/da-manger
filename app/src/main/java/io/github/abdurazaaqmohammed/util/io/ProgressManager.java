@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.util.io;
 
 import io.github.abdurazaaqmohammed.util.misc.AppLogs;
+import io.github.abdurazaaqmohammed.util.misc.AppVisibility;
 import io.github.abdurazaaqmohammed.util.misc.BackgroundOperationService;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
@@ -11,10 +12,8 @@ import io.github.abdurazaaqmohammed.util.io.ProgressActionReceiver;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
 
 import android.app.Activity;
-import android.app.NotificationChannel;
+import android.content.Context;
 import android.app.NotificationManager;
-import android.app.PendingIntent;
-import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -28,9 +27,6 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AlertDialog;
-import androidx.core.app.NotificationCompat;
-import androidx.core.app.NotificationManagerCompat;
-import androidx.core.content.ContextCompat;
 import androidx.preference.PreferenceManager;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -126,6 +122,12 @@ public class ProgressManager {
 
     private volatile boolean hidden;
     private volatile boolean dismissed;
+    /** True once the ongoing notification is standing in for the dialog. */
+    private volatile boolean notificationShown;
+    /** True once show() ran, so late setControllable(true) still starts tracking. */
+    private volatile boolean shown;
+    /** Last time this operation pushed state, so the service shows the busiest one. */
+    private volatile long lastActivityMs;
     private final AtomicBoolean dismissRequested = new AtomicBoolean();
 
     // ---- owned by the ticker (main thread only) ----------------------------
@@ -140,7 +142,6 @@ public class ProgressManager {
     private double speedBps;
     private double itemRate;
 
-    private NotificationManagerCompat nm;
 
     private static final String CHANNEL_ID = "progress_channel";
     private static final AtomicInteger NEXT_NOTIFICATION_ID = new AtomicInteger(2000);
@@ -241,6 +242,23 @@ public class ProgressManager {
         }
         return new TaskSnapshot(this, title, operationLabel, fileName, status, progressText,
                 percent(), !hasBytes() && maxVal <= 0);
+    }
+
+    /** Whether a live operation outlived the screen that started it. */
+    public static boolean hasDetachedOperations() {
+        for (ProgressManager pm : liveInstances) {
+            if (pm.dismissed || !pm.controllable) continue;
+            if (pm.activity.isDestroyed() || pm.activity.isFinishing()) return true;
+        }
+        return false;
+    }
+
+    /** Whether any controllable operation is still running, hidden or not. */
+    public static boolean hasLiveOperations() {
+        for (ProgressManager pm : liveInstances) {
+            if (!pm.dismissed && pm.controllable) return true;
+        }
+        return false;
     }
 
     public static boolean hasHidden() {
@@ -352,6 +370,9 @@ public class ProgressManager {
      */
     public ProgressManager setControllable(boolean controllable) {
         this.controllable = controllable;
+        // Callers set this on either side of show(); track the operation once it
+        // is on screen so the journal and the service cover it either way.
+        if (controllable && shown) beginTracking();
         return this;
     }
 
@@ -424,6 +445,8 @@ public class ProgressManager {
 
     public ProgressManager show() {
         markStarted();
+        shown = true;
+        beginTracking();
         handler.post(() -> {
             if (dismissed || hidden || activity.isFinishing() || activity.isDestroyed()
                     || (dialog != null && dialog.isShowing())) return;
@@ -519,6 +542,7 @@ public class ProgressManager {
     }
 
     public ProgressManager setOperation(String label) {
+        refreshJournal();
         this.operationLabel = label;
         return this;
     }
@@ -530,6 +554,7 @@ public class ProgressManager {
     }
 
     public ProgressManager setFile(File file) {
+        refreshJournal();
         return setFile(file == null ? null : file.getName());
     }
 
@@ -541,6 +566,7 @@ public class ProgressManager {
     }
 
     public ProgressManager setPaths(File from, File to) {
+        refreshJournal();
         return setPaths(from == null ? null : from.getAbsolutePath(),
                 to == null ? null : to.getAbsolutePath());
     }
@@ -661,8 +687,7 @@ public class ProgressManager {
                 } catch (IllegalArgumentException ignored) {
                 }
             }
-            cancelNotification();
-            stopBackgroundServiceIfIdle();
+            finishTracking();
             notificationWorker.shutdown();
             contentView = null;
         });
@@ -686,25 +711,25 @@ public class ProgressManager {
     public void hide() {
         handler.post(() -> {
             if (dismissed) return;
-            if (!nmAvailable()) {
-                Extensions.showMessage(activity, R.string.progress_notifications_needed);
-                return;
-            }
             hidden = true;
             Haptics.perform(contentView, Haptics.Event.ACTION);
             if (dialog != null) dialog.hide();
             if (!activeInstances.contains(this)) activeInstances.add(this);
-            try {
-                ContextCompat.startForegroundService(activity.getApplicationContext(),
-                        new Intent(activity, BackgroundOperationService.class));
-            } catch (RuntimeException unavailable) {
+            if (!BackgroundOperationService.ensureRunning(activity)) {
                 // Keep the UI accessible if the OS refuses background execution.
                 hidden = false;
                 activeInstances.remove(this);
                 if (dialog != null) dialog.show();
+                Extensions.showMessage(activity, R.string.progress_notifications_needed);
                 return;
             }
-            showNotification();
+            if (!OperationJournal.canPostNotifications(activity)) {
+                // The service keeps running; only the shade entry is missing, and
+                // saying so is better than a silent operation with no visible trace.
+                Extensions.showMessage(activity, R.string.da_op_notifications_denied);
+            }
+            notificationShown = true;
+            BackgroundOperationService.refresh(activity);
             startTicker();
         });
     }
@@ -712,9 +737,12 @@ public class ProgressManager {
     public void restore() {
         handler.post(() -> {
             if (dismissed) return;
+            // The host activity may be gone (the app was swiped away while this
+            // ran); the tasks list and the notification are the surfaces then.
+            if (activity.isDestroyed() || activity.isFinishing()) return;
             hidden = false;
-            cancelNotification();
-            stopBackgroundServiceIfIdle();
+            notificationShown = false;
+            BackgroundOperationService.stopIfIdle(activity);
             if (!activity.isFinishing() && !activity.isDestroyed() && dialog != null) {
                 // Dialog.hide() hides its decor but deliberately leaves
                 // isShowing() true. Calling show() is required to reveal it.
@@ -800,12 +828,16 @@ public class ProgressManager {
         if (!hidden && !activity.isDestroyed() && contentView != null && dialog != null && dialog.isShowing()) {
             bind(contentView);
         }
+        lastActivityMs = SystemClock.elapsedRealtime();
         // Throttle notification updates while letting the in-dialog bar animate smoothly at 10 fps.
-        if (hidden) {
+        // The notification stands in for the dialog whenever the app is not on screen,
+        // which covers the hidden case and the user simply leaving the app.
+        if (hidden || !AppVisibility.isForeground()) {
             long now = SystemClock.elapsedRealtime();
             if (lastNotificationMs < 0 || now - lastNotificationMs >= NOTIFICATION_MIN_MS) {
                 lastNotificationMs = now;
-                updateNotification();
+                notificationShown = true;
+                BackgroundOperationService.refresh(activity);
             }
         }
     }
@@ -1048,44 +1080,66 @@ public class ProgressManager {
     }
 
     // =======================================================================
-    // Hidden-dialog notification
+    // Notification surface (built by OperationNotifier, shown by the service)
     // =======================================================================
 
-    private void initChannel() {
-        if (Build.VERSION.SDK_INT >= 26) {
-            NotificationChannel c = new NotificationChannel(CHANNEL_ID,
-                    activity.getString(R.string.notif_channel_progress), NotificationManager.IMPORTANCE_LOW);
-            NotificationManager m = activity.getSystemService(NotificationManager.class);
-            if (m != null) m.createNotificationChannel(c);
+    /** Adds this operation to the journal and puts it under a foreground service. */
+    private void beginTracking() {
+        if (!controllable) return;
+        OperationJournal.requestNotificationPermission(activity);
+        OperationJournal.begin(activity, notificationId, notificationLabel(activity),
+                notificationDetail(activity));
+        BackgroundOperationService.ensureRunning(activity);
+    }
+
+    /** Keeps the journal entry in step with the name and file the caller set. */
+    private void refreshJournal() {
+        if (!controllable || dismissed) return;
+        OperationJournal.begin(activity, notificationId, notificationLabel(activity),
+                notificationDetail(activity));
+    }
+
+    /**
+     * Closes the journal record and, when the user was not watching, says how the
+     * operation ended. A finished dialog already reported itself, so nothing is
+     * posted in that case.
+     */
+    private void finishTracking() {
+        OperationJournal.end(activity, notificationId);
+        boolean cancelled = cancelling || control.isCancelled();
+        if (notificationShown) {
+            OperationNotifier.postResult(activity, this, cancelled);
         }
+        notificationShown = false;
+        BackgroundOperationService.stopIfIdle(activity);
     }
 
-    private void showNotification() {
-        nm = NotificationManagerCompat.from(activity);
-        lastNotificationMs = SystemClock.elapsedRealtime();
-        updateNotification();
+    /** The operation the single ongoing notification should describe right now. */
+    public static ProgressManager notificationTarget() {
+        ProgressManager best = null;
+        for (ProgressManager pm : liveInstances) {
+            if (pm.dismissed || !pm.controllable) continue;
+            if (best == null || pm.lastActivityMs >= best.lastActivityMs) best = pm;
+        }
+        return best;
     }
 
-    private void updateNotification() {
-        if (nm == null) return;
-        var notification = buildNotif().build();
-        if (!notificationWorker.isShutdown() && notificationQueued.compareAndSet(false, true)) notificationWorker.execute(() -> {
-            try {
-                if (hidden && !dismissed) nm.notify(notificationId, notification);
-            } catch (SecurityException ignored) {
-            } finally { notificationQueued.set(false); }
-        });
+    int operationId() {
+        return notificationId;
     }
 
-    private NotificationCompat.Builder buildNotif() {
-        Intent intent = new Intent(activity, activity.getClass());
-        intent.setAction("io.github.abdurazaaqmohammed.RESTORE_PROGRESS");
-        intent.putExtra("restore_progress", true);
-        intent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
-        PendingIntent pi = PendingIntent.getActivity(activity, notificationId, intent,
-                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+    String notificationLabel(Context context) {
+        if (!isBlank(operationLabel)) return operationLabel;
+        if (!isBlank(currentText)) return currentText;
+        return context.getString(R.string.progress_working);
+    }
 
-        String title = isBlank(currentText) ? activity.getString(R.string.progress_working) : currentText;
+    String notificationTitle(Context context) {
+        if (!isBlank(currentText)) return currentText;
+        return notificationLabel(context);
+    }
+
+    String notificationDetail(Context context) {
         StringBuilder body = new StringBuilder();
         if (!isBlank(fileName)) body.append(fileName);
         String stats = buildStatsLine();
@@ -1098,68 +1152,37 @@ public class ProgressManager {
             if (body.length() > 0) body.append(" • ");
             body.append(rate);
         }
+        if (body.length() == 0) body.append(context.getString(R.string.progress_working));
+        return body.toString();
+    }
 
-        NotificationCompat.Builder b = new NotificationCompat.Builder(activity, CHANNEL_ID)
-                .setContentTitle(title)
-                .setContentText(body.length() == 0 ? activity.getString(R.string.progress_working) : body)
-                .setStyle(new NotificationCompat.BigTextStyle().bigText(body.length() == 0
-                        ? activity.getString(R.string.progress_working) : body.toString()))
-                .setSmallIcon(R.mipmap.ic_launcher)
-                .setOngoing(true)
-                .setOnlyAlertOnce(true)
-                .setContentIntent(pi);
+    String notificationBody(Context context) {
+        return notificationDetail(context);
+    }
 
+    boolean notificationDeterminate() {
+        return bytesTotal > 0 || maxVal > 0;
+    }
+
+    int notificationBarMax() {
+        if (bytesTotal > 0) return BYTE_BAR_SCALE;
+        return maxVal > 0 ? maxVal : 0;
+    }
+
+    int notificationBarValue() {
         long total = bytesTotal;
         if (total > 0) {
             long done = Math.min(bytesDone.get(), total);
-            b.setProgress(BYTE_BAR_SCALE,
-                    (int) ((BYTE_BAR_SCALE * (double) done) / total), false);
-        } else if (maxVal > 0) {
-            b.setProgress(maxVal, Math.min(progressVal, maxVal), false);
-        } else {
-            b.setProgress(0, 0, true);
+            return (int) ((BYTE_BAR_SCALE * (double) done) / total);
         }
-        addControlActions(b);
-        return b;
+        return maxVal > 0 ? Math.min(progressVal, maxVal) : 0;
     }
 
-    /**
-     * Adds the pause / cancel buttons to the notification.
-     *
-     * <p>A hidden dialog is the one case where the user has no other way to
-     * stop the work, so the notification carries the same two actions.
-     */
-    private void addControlActions(NotificationCompat.Builder b) {
-        if (!controllable || control.isCancelled()) return;
-        b.addAction(0,
-                activity.getString(control.isPaused() ? R.string.resume : R.string.progress_pause),
-                actionIntent(ProgressActionReceiver.ACTION_TOGGLE_PAUSE, 1));
-        b.addAction(0, activity.getString(R.string.cancel),
-                actionIntent(ProgressActionReceiver.ACTION_CANCEL, 2));
+    boolean notificationControllable() {
+        return controllable && !control.isCancelled();
     }
 
-    private PendingIntent actionIntent(String action, int requestCode) {
-        Intent intent = new Intent(activity, ProgressActionReceiver.class);
-        intent.setAction(action);
-        intent.putExtra("operation_id", notificationId);
-        return PendingIntent.getBroadcast(activity, notificationId * 4 + requestCode, intent,
-                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+    boolean notificationPaused() {
+        return control.isPaused();
     }
-
-    private void cancelNotification() {
-        if (nm != null) {
-            if (!notificationWorker.isShutdown()) notificationWorker.execute(() -> {
-                try { nm.cancel(notificationId); } catch (Exception ignored) {}
-            });
-        }
-    }
-
-    private boolean nmAvailable() {
-        return NotificationManagerCompat.from(activity).areNotificationsEnabled();
-    }
-
-    private void stopBackgroundServiceIfIdle() {
-        if (!hasHidden()) activity.getApplicationContext().stopService(new Intent(activity, BackgroundOperationService.class));
-    }
-
 }

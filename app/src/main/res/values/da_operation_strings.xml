@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Notification text and interruption notices for long-running operations. -->
+<resources>
+    <string name="da_op_results_channel">Task results</string>
+    <string name="da_op_finished_title">Done: %1$s</string>
+    <string name="da_op_finished_text">The operation finished.</string>
+    <string name="da_op_finished_text_with_target">Finished: %1$s</string>
+    <string name="da_op_cancelled_title">Cancelled: %1$s</string>
+    <string name="da_op_cancelled_text">The operation was cancelled; the file may be incomplete.</string>
+    <string name="da_op_interrupted_title">Operation interrupted</string>
+    <string name="da_op_interrupted_message">The app closed before this finished:\n\n%1$s\n\nCheck the result before relying on it.</string>
+    <string name="da_op_interrupted_ok">OK</string>
+    <string name="da_op_notifications_denied">Notifications are off, so progress will not appear in the notification shade. The operation keeps running.</string>
+</resources>

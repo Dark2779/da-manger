@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- نصوص إشعارات العمليات الطويلة وإشعار الانقطاع. -->
+<resources>
+    <string name="da_op_results_channel">نتائج العمليات</string>
+    <string name="da_op_finished_title">خلصت: %1$s</string>
+    <string name="da_op_finished_text">العملية خلصت.</string>
+    <string name="da_op_finished_text_with_target">خلصت: %1$s</string>
+    <string name="da_op_cancelled_title">اتلغت: %1$s</string>
+    <string name="da_op_cancelled_text">العملية اتلغت، والملف ممكن يكون ناقص.</string>
+    <string name="da_op_interrupted_title">عملية اتقطعت</string>
+    <string name="da_op_interrupted_message">التطبيق اتقفل قبل ما العملية دي تخلص:\n\n%1$s\n\nراجع الناتج قبل ما تعتمد عليه.</string>
+    <string name="da_op_interrupted_ok">حسنًا</string>
+    <string name="da_op_notifications_denied">الإشعارات مقفولة، فمش هتشوف تقدم العملية في شريط الإشعارات. العملية هتكمل عادي.</string>
+</resources>

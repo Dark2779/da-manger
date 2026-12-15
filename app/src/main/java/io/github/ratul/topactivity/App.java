@@ -76,6 +76,7 @@ public class App extends Application {
     public void onCreate() {
         super.onCreate();
         instance = this;
+        io.github.abdurazaaqmohammed.util.misc.AppVisibility.install(this);
         io.github.abdurazaaqmohammed.util.misc.SettingsAutoBackupManager.init(this);
         // The automatic update check is always on. There is no stored flag and no
         // user toggle that can switch it off; every launch checks.

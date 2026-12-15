@@ -4361,8 +4361,40 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     }
 
     @Override
+    /** Set once per process so the notice cannot reappear on every resume. */
+    private static boolean interruptedNoticeShown;
+
+    /**
+     * Tells the user when an operation was cut off by the app being killed.
+     *
+     * <p>The journal only keeps a record while an operation is running, so a
+     * record left by an earlier process means that operation never got to end
+     * on its own terms: the file may be half written or missing.
+     */
+    private void maybeReportInterruptedOperations() {
+        if (interruptedNoticeShown) return;
+        interruptedNoticeShown = true;
+        java.util.List<io.github.abdurazaaqmohammed.util.io.OperationJournal.Entry> interrupted =
+                io.github.abdurazaaqmohammed.util.io.OperationJournal.takeInterrupted(this);
+        if (interrupted.isEmpty()) return;
+        StringBuilder message = new StringBuilder();
+        for (io.github.abdurazaaqmohammed.util.io.OperationJournal.Entry entry : interrupted) {
+            if (message.length() > 0) message.append("\n\n");
+            message.append("• ").append(entry.describe());
+        }
+        try {
+            new MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.da_op_interrupted_title)
+                    .setMessage(getString(R.string.da_op_interrupted_message, message.toString()))
+                    .setPositiveButton(R.string.da_op_interrupted_ok, null)
+                    .show();
+        } catch (RuntimeException ignored) {
+        }
+    }
+
     protected void onResume() {
         super.onResume();
+        maybeReportInterruptedOperations();
         if (pendingBackgroundDrawerClose != 0) {
             int gravity = pendingBackgroundDrawerClose;
             pendingBackgroundDrawerClose = 0;

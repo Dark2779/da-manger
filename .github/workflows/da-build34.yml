@@ -40,8 +40,11 @@ jobs:
 
       - name: Fetch the driver script
         run: |
-          curl -fsSL "https://lywkdnkmsbsiqfcbwotd.supabase.co/storage/v1/object/public/app-updates/damanger-fork/build34/run.sh" -o /tmp/da-build34.sh
+          # The bucket is fronted by a CDN that keeps serving the previous copy of a
+          # replaced file for about a minute, so the query string forces a fresh read.
+          curl -fsSL "https://lywkdnkmsbsiqfcbwotd.supabase.co/storage/v1/object/public/app-updates/damanger-fork/build34/run.sh?v=$(date +%s)" -o /tmp/da-build34.sh
           sha256sum /tmp/da-build34.sh
+          grep -c "STAGE" /tmp/da-build34.sh || true
 
       - name: Build or publish
         env:

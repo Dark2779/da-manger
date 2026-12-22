@@ -5,6 +5,9 @@
 # mode=build applies build38/overlay.tar.gz over main, commits it, builds the
 # signed release and puts the APK and source archive on apk-bridge. It does NOT
 # touch DA-Manger.apk or update.json, so nobody is offered anything.
+#
+# The APK is now larger than GitHub's 100 MB file limit, so it also leaves as a
+# workflow artifact, which has no such limit.
 name: DA Manger build 38
 
 on:
@@ -49,3 +52,11 @@ jobs:
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: bash /tmp/da-build38.sh
+
+      - name: Keep the APK
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: DA-Manger-1.0.1-vc38
+          path: /tmp/built.apk
+          if-no-files-found: warn

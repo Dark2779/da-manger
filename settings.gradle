@@ -3,6 +3,8 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // GeckoView (the browser engine) is published by Mozilla here, not on Maven Central.
+        maven { url 'https://maven.mozilla.org/maven2' }
     }
 }
 rootProject.name = "MP Manager"

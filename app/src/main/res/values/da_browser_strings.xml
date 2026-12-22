@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Built-in browser (GeckoView). Android 8 and newer only. -->
+<resources>
+    <string name="browser_title">Browser</string>
+    <string name="browser_subtitle">A real browser with extensions, downloads and a proxy</string>
+    <string name="cat_browser">Browser</string>
+    <string name="browser_needs_android8">The browser needs Android 8 or newer. Everything else in the app still works on this version.</string>
+    <string name="browser_needs_arm64">The browser needs a 64-bit phone (arm64). Everything else in the app works here.</string>
+    <string name="browser_url_hint">Search or type an address</string>
+    <string name="browser_reload">Reload</string>
+    <string name="browser_menu">Menu</string>
+    <string name="browser_back">Back</string>
+    <string name="browser_forward">Forward</string>
+    <string name="browser_home">Home</string>
+    <string name="browser_blocked_count">%1$d blocked</string>
+    <string name="browser_blocked_hint">Requests blocked on this page by the browser\'s tracking protection.</string>
+    <string name="browser_settings">Settings</string>
+    <string name="browser_settings_title">Browser settings</string>
+    <string name="browser_share">Share</string>
+    <string name="browser_copy_url">Copy link</string>
+    <string name="browser_url_copied">Link copied.</string>
+    <string name="browser_no_app">No app on this phone can open that link.</string>
+    <string name="browser_crashed">The page crashed and was reloaded.</string>
+
+    <string name="browser_section_downloads">Downloads</string>
+    <string name="browser_section_privacy">Privacy</string>
+    <string name="browser_section_network">Network</string>
+    <string name="browser_section_extensions">Extensions</string>
+    <string name="browser_section_general">General</string>
+    <string name="browser_download_folder">Download folder</string>
+    <string name="browser_downloads">Downloads</string>
+    <string name="browser_downloads_subtitle">Files the browser saved</string>
+    <string name="browser_downloads_default">Downloads/DA Manger</string>
+    <string name="browser_downloads_empty">Nothing downloaded yet.</string>
+    <string name="browser_download_folder_value">Saving to %1$s</string>
+    <string name="browser_download_delete_note">This deletes the file from storage and from this list.</string>
+    <string name="browser_download_partial">incomplete</string>
+    <string name="browser_delete">Delete</string>
+    <string name="browser_open_failed">Could not open the file.</string>
+    <string name="browser_download_queued">Download started.</string>
+    <string name="browser_download_started">Saving %1$s</string>
+    <string name="browser_download_done">Saved %1$s</string>
+    <string name="browser_download_failed">Could not save %1$s</string>
+    <string name="browser_download_channel">Browser downloads</string>
+    <string name="browser_no_folder_picker">This phone has no folder picker.</string>
+
+    <string name="browser_adblock_title">Block ads and trackers</string>
+    <string name="browser_adblock_note">Uses the engine\'s own tracking protection: ad, analytics, social and fingerprinting requests are blocked, and the count is shown on each page. A real blocklist extension (uBlock Origin from addons.mozilla.org) blocks more.</string>
+    <string name="browser_adblock_restart">Close the browser and open it again for this to apply.</string>
+
+    <string name="browser_proxy">Proxy</string>
+    <string name="browser_proxy_off">Off</string>
+    <string name="browser_proxy_intro">Traffic from the browser goes through the proxy you set here. HTTP, HTTPS, SOCKS4 and SOCKS5 are supported with a host and a port. A proxy that needs a username and password cannot be used: the engine has no place to keep the login.</string>
+    <string name="browser_proxy_none">No proxy</string>
+    <string name="browser_proxy_http">HTTP</string>
+    <string name="browser_proxy_https">HTTPS</string>
+    <string name="browser_proxy_socks4">SOCKS4</string>
+    <string name="browser_proxy_socks5">SOCKS5</string>
+    <string name="browser_proxy_host_hint">Host or IP address</string>
+    <string name="browser_proxy_port_hint">Port</string>
+    <string name="browser_proxy_apply">Apply</string>
+    <string name="browser_proxy_current">In use now: %1$s</string>
+    <string name="browser_proxy_applied">Applied: %1$s</string>
+    <string name="browser_proxy_incomplete">Enter a host and a port between 1 and 65535.</string>
+
+    <string name="browser_dns">DNS</string>
+    <string name="browser_dns_device">Use the phone\'s DNS</string>
+    <string name="browser_dns_doh">DNS over HTTPS</string>
+    <string name="browser_dns_doh_value">DNS over HTTPS: %1$s</string>
+    <string name="browser_dns_doh_note">Name lookups from the browser go to this resolver and nowhere else. Leave it empty for the default.</string>
+    <string name="browser_dns_restart">Close the browser and open it again for the new DNS setting to apply.</string>
+
+    <string name="browser_home_page">Home page</string>
+    <string name="browser_about_engine">Engine</string>
+    <string name="browser_diagnostics">GeckoView %1$s · %2$s</string>
+    <string name="browser_cold_start">last start to first paint: %1$d ms</string>
+    <string name="browser_cold_start_unknown">no start measured yet</string>
+
+    <string name="browser_extensions">Extensions</string>
+    <string name="browser_extensions_subtitle">Install, enable and remove add-ons</string>
+    <string name="browser_extensions_intro">Extensions are ordinary Firefox add-ons. A local .xpi installs from storage; addons.mozilla.org installs the signed file after you approve its permissions. Add-ons that need a toolbar button or a popup have no button to click here, but their blocking and content scripts still run.</string>
+    <string name="browser_extensions_empty">No extensions installed.</string>
+    <string name="browser_extensions_failed">Could not read the extension list.</string>
+    <string name="browser_extension_install_file">Install from an .xpi file</string>
+    <string name="browser_extension_open_amo">Open addons.mozilla.org</string>
+    <string name="browser_extension_unnamed">Unnamed extension</string>
+    <string name="browser_extension_disabled">disabled</string>
+    <string name="browser_extension_no_picker">This phone has no file picker.</string>
+    <string name="browser_extension_installing">Installing…</string>
+    <string name="browser_extension_installed">Installed %1$s</string>
+    <string name="browser_extension_install_failed">Could not install that file.</string>
+    <string name="browser_extension_install_failed_reason">Could not install: %1$s</string>
+    <string name="browser_extension_enable">Enable</string>
+    <string name="browser_extension_disable">Disable</string>
+    <string name="browser_extension_options">Options</string>
+    <string name="browser_extension_remove">Remove</string>
+    <string name="browser_extension_remove_failed">Could not remove the extension.</string>
+    <string name="browser_extension_toggle_failed">Could not change the extension.</string>
+    <string name="browser_extension_install_title">Install extension?</string>
+    <string name="browser_extension_permissions">It asks for:</string>
+    <string name="browser_extension_sites">It can read and change:</string>
+    <string name="browser_extension_no_permissions">This extension asks for no permissions.</string>
+</resources>

@@ -86,6 +86,7 @@ public final class ToolLauncher {
             case "app_ops" -> AppOpsActivity.class;
             case "process_monitor" -> ProcessMonitorActivity.class;
             case "set_edit" -> SetEditActivity.class;
+            case "browser" -> io.github.abdurazaaqmohammed.feature.browser.BrowserActivity.class;
             case "web_preview_studio" -> WebPreviewStudioActivity.class;
             case "web_live_reload" -> LiveReloadActivity.class;
             case "web_responsive_inspector" -> ResponsiveInspectorActivity.class;

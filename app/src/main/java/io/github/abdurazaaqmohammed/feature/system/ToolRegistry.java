@@ -81,6 +81,8 @@ public final class ToolRegistry {
                     R.drawable.colorize_24px, R.string.cat_media, "plugins", true, false),
             new Definition("file_crypto", R.string.file_crypto_title, R.string.file_crypto_subtitle,
                     R.drawable.ic_shield_24, R.string.cat_storage, null, false, false),
+            new Definition("browser", R.string.browser_title, R.string.browser_subtitle,
+                    R.drawable.ic_web_browser_code_24, R.string.cat_browser, "tools", true, false),
             new Definition("web_preview_studio", R.string.web_preview_studio_title, R.string.web_preview_studio_subtitle,
                     R.drawable.ic_web_browser_code_24, R.string.cat_web_preview, "tools", true, false),
             new Definition("web_live_reload", R.string.tool_web_live_reload_title, R.string.tool_web_live_reload_subtitle,
@@ -204,7 +206,8 @@ public final class ToolRegistry {
     }
 
     public static String[] categoriesInOrder(Context context) {
-        return new String[]{context.getString(R.string.cat_web_preview),
+        return new String[]{context.getString(R.string.cat_browser),
+                context.getString(R.string.cat_web_preview),
                 context.getString(R.string.cat_text), context.getString(R.string.cat_storage),
                 context.getString(R.string.cat_network), context.getString(R.string.cat_device),
                 context.getString(R.string.cat_media), context.getString(R.string.cat_math),
@@ -213,6 +216,7 @@ public final class ToolRegistry {
 
     public static String localizeCategory(Context context, String category) {
         int resource = switch (category) {
+            case "Browser" -> R.string.cat_browser;
             case "Web Preview Studio" -> R.string.cat_web_preview;
             case "Text & Security" -> R.string.cat_text;
             case "Storage & Apps" -> R.string.cat_storage;

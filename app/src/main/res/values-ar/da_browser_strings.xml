@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- المتصفح الداخلي (GeckoView). أندرويد 8 وأحدث فقط. -->
+<resources>
+    <string name="browser_title">المتصفح</string>
+    <string name="browser_subtitle">متصفح حقيقي فيه إضافات وتحميل وبروكسي</string>
+    <string name="cat_browser">المتصفح</string>
+    <string name="browser_needs_android8">المتصفح محتاج أندرويد 8 أو أحدث. باقي البرنامج شغال على النسخة دي عادي.</string>
+    <string name="browser_needs_arm64">المتصفح محتاج تليفون 64-بت (arm64). باقي البرنامج شغال هنا عادي.</string>
+    <string name="browser_url_hint">ابحث أو اكتب عنوان</string>
+    <string name="browser_reload">تحديث</string>
+    <string name="browser_menu">القائمة</string>
+    <string name="browser_back">رجوع</string>
+    <string name="browser_forward">تقدّم</string>
+    <string name="browser_home">الرئيسية</string>
+    <string name="browser_blocked_count">%1$d محجوب</string>
+    <string name="browser_blocked_hint">عدد الطلبات اللي المتصفح منعها في الصفحة دي بحماية التتبع.</string>
+    <string name="browser_settings">الإعدادات</string>
+    <string name="browser_settings_title">إعدادات المتصفح</string>
+    <string name="browser_share">مشاركة</string>
+    <string name="browser_copy_url">نسخ اللينك</string>
+    <string name="browser_url_copied">اللينك اتنسخ.</string>
+    <string name="browser_no_app">مفيش تطبيق على التليفون يفتح اللينك ده.</string>
+    <string name="browser_crashed">الصفحة وقعت واتعاد تحميلها.</string>
+
+    <string name="browser_section_downloads">التحميل</string>
+    <string name="browser_section_privacy">الخصوصية</string>
+    <string name="browser_section_network">الشبكة</string>
+    <string name="browser_section_extensions">الإضافات</string>
+    <string name="browser_section_general">عام</string>
+    <string name="browser_download_folder">مجلد التحميل</string>
+    <string name="browser_downloads">التحميلات</string>
+    <string name="browser_downloads_subtitle">الملفات اللي المتصفح حفظها</string>
+    <string name="browser_downloads_default">Downloads/DA Manger</string>
+    <string name="browser_downloads_empty">لسه مفيش حاجة اتحمّلت.</string>
+    <string name="browser_download_folder_value">بيتحفظ في %1$s</string>
+    <string name="browser_download_delete_note">ده هيمسح الملف من التخزين ومن القائمة.</string>
+    <string name="browser_download_partial">ناقص</string>
+    <string name="browser_delete">مسح</string>
+    <string name="browser_open_failed">مش قادر أفتح الملف.</string>
+    <string name="browser_download_queued">التحميل بدأ.</string>
+    <string name="browser_download_started">بيحفظ %1$s</string>
+    <string name="browser_download_done">اتحفظ %1$s</string>
+    <string name="browser_download_failed">مش قادر أحفظ %1$s</string>
+    <string name="browser_download_channel">تحميلات المتصفح</string>
+    <string name="browser_no_folder_picker">التليفون ده مفيش فيه اختيار مجلد.</string>
+
+    <string name="browser_adblock_title">حجب الإعلانات والتتبع</string>
+    <string name="browser_adblock_note">بيستخدم حماية التتبع بتاعة المحرك نفسه: طلبات الإعلانات والتحليلات والسوشيال والبصمة بتتحجب، وعددها بيظهر في كل صفحة. إضافة قائمة حجب حقيقية (uBlock Origin من addons.mozilla.org) بتحجب أكتر.</string>
+    <string name="browser_adblock_restart">اقفل المتصفح وافتحه تاني علشان الإعداد ده يشتغل.</string>
+
+    <string name="browser_proxy">بروكسي</string>
+    <string name="browser_proxy_off">مقفول</string>
+    <string name="browser_proxy_intro">ترافيك المتصفح بيمر من البروكسي اللي تحدده هنا. HTTP و HTTPS و SOCKS4 و SOCKS5 بالهوست والبورت. البروكسي اللي بيطلب يوزر وباسورد مش ممكن: المحرك مفيهوش مكان يتخزن فيه البيانات دي.</string>
+    <string name="browser_proxy_none">بدون بروكسي</string>
+    <string name="browser_proxy_http">HTTP</string>
+    <string name="browser_proxy_https">HTTPS</string>
+    <string name="browser_proxy_socks4">SOCKS4</string>
+    <string name="browser_proxy_socks5">SOCKS5</string>
+    <string name="browser_proxy_host_hint">الهوست أو عنوان IP</string>
+    <string name="browser_proxy_port_hint">البورت</string>
+    <string name="browser_proxy_apply">تطبيق</string>
+    <string name="browser_proxy_current">الشغال دلوقتي: %1$s</string>
+    <string name="browser_proxy_applied">اتطبق: %1$s</string>
+    <string name="browser_proxy_incomplete">اكتب الهوست وبورت بين 1 و 65535.</string>
+
+    <string name="browser_dns">DNS</string>
+    <string name="browser_dns_device">استخدم DNS التليفون</string>
+    <string name="browser_dns_doh">DNS عبر HTTPS</string>
+    <string name="browser_dns_doh_value">DNS عبر HTTPS: %1$s</string>
+    <string name="browser_dns_doh_note">استعلامات الأسماء من المتصفح تروح للسيرفر ده وبس. سيبه فاضي للافتراضي.</string>
+    <string name="browser_dns_restart">اقفل المتصفح وافتحه تاني علشان إعداد الـ DNS يشتغل.</string>
+
+    <string name="browser_home_page">الصفحة الرئيسية</string>
+    <string name="browser_about_engine">المحرك</string>
+    <string name="browser_diagnostics">GeckoView %1$s · %2$s</string>
+    <string name="browser_cold_start">من الفتح لحد أول رسم للصفحة: %1$d مللي ثانية</string>
+    <string name="browser_cold_start_unknown">لسه مفيش فتحة اتقاست</string>
+
+    <string name="browser_extensions">الإضافات</string>
+    <string name="browser_extensions_subtitle">ثبّت وشغّل وامسح الإضافات</string>
+    <string name="browser_extensions_intro">الإضافات هي إضافات فايرفوكس العادية. ملف .xpi من التخزين بيتثبت على طول، و addons.mozilla.org بيثبت الملف الموقّع بعد ما توافق على صلاحياته. الإضافات اللي محتاجة زرار في الشريط أو نافذة منبثقة مفيش عندها زرار هنا، بس الحجب والسكربتات بتاعتها بتشتغل.</string>
+    <string name="browser_extensions_empty">مفيش إضافات مثبتة.</string>
+    <string name="browser_extensions_failed">مش قادر أقرا قائمة الإضافات.</string>
+    <string name="browser_extension_install_file">تثبيت من ملف .xpi</string>
+    <string name="browser_extension_open_amo">افتح addons.mozilla.org</string>
+    <string name="browser_extension_unnamed">إضافة بدون اسم</string>
+    <string name="browser_extension_disabled">مقفولة</string>
+    <string name="browser_extension_no_picker">التليفون ده مفيش فيه اختيار ملفات.</string>
+    <string name="browser_extension_installing">بيثبت…</string>
+    <string name="browser_extension_installed">اتثبتت %1$s</string>
+    <string name="browser_extension_install_failed">مش قادر أثبت الملف ده.</string>
+    <string name="browser_extension_install_failed_reason">مش قادر أثبت: %1$s</string>
+    <string name="browser_extension_enable">تشغيل</string>
+    <string name="browser_extension_disable">إيقاف</string>
+    <string name="browser_extension_options">الإعدادات</string>
+    <string name="browser_extension_remove">مسح</string>
+    <string name="browser_extension_remove_failed">مش قادر أمسح الإضافة.</string>
+    <string name="browser_extension_toggle_failed">مش قادر أغير حالة الإضافة.</string>
+    <string name="browser_extension_install_title">تثبيت الإضافة؟</string>
+    <string name="browser_extension_permissions">بتطلب:</string>
+    <string name="browser_extension_sites">تقدر تقرا وتعدل في:</string>
+    <string name="browser_extension_no_permissions">الإضافة دي مش بتطلب أي صلاحيات.</string>
+</resources>

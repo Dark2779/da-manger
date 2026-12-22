@@ -3,7 +3,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:installLocation="preferExternal"
     package="io.github.abdurazaaqmohammed.MPManager">
-    <uses-sdk tools:overrideLibrary="com.rosan.dhizuku.api, io.github.rosemoe.sora.langs.java, androidx.window, androidx.window.core, rikka.shizuku.provider, rikka.shizuku.api, rikka.shizuku.shared, rikka.shizuku.aidl" />
+    <uses-sdk tools:overrideLibrary="com.rosan.dhizuku.api, io.github.rosemoe.sora.langs.java, androidx.window, androidx.window.core, rikka.shizuku.provider, rikka.shizuku.api, rikka.shizuku.shared, rikka.shizuku.aidl, org.mozilla.geckoview" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
 
@@ -799,5 +799,29 @@
                    android:name="android.accessibilityservice"
                    android:resource="@xml/accessibility_service" />
            </service>
-       </application>
+   
+        <!-- Built-in browser. The engine needs Android 8; BrowserActivity keeps
+             Android 6 and 7 on a plain message instead of loading these. -->
+        <activity
+            android:name="io.github.abdurazaaqmohammed.feature.browser.BrowserActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density|layoutDirection" />
+        <activity
+            android:name="io.github.abdurazaaqmohammed.feature.browser.GeckoBrowserActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density|layoutDirection" />
+        <activity
+            android:name="io.github.abdurazaaqmohammed.feature.browser.BrowserSettingsActivity"
+            android:exported="false" />
+        <activity
+            android:name="io.github.abdurazaaqmohammed.feature.browser.BrowserProxyActivity"
+            android:exported="false" />
+        <activity
+            android:name="io.github.abdurazaaqmohammed.feature.browser.BrowserDownloadsActivity"
+            android:exported="false" />
+        <activity
+            android:name="io.github.abdurazaaqmohammed.feature.browser.BrowserExtensionsActivity"
+            android:exported="false" />
+    </application>
 </manifest>

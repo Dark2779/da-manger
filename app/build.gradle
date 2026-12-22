@@ -24,7 +24,7 @@ android {
         minSdk 23
         targetSdk 37
         multiDexEnabled true
-        versionCode 37
+        versionCode 38
         versionName "1.0.1"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         // Locale pruning, opt-in via -PresLocales=en,zh-rCN passed explicitly
@@ -340,6 +340,11 @@ dependencies {
     // touches sun.misc.Unsafe fields Android does not have.
     implementation 'org.tukaani:xz:1.9'
     implementation 'com.github.junrar:junrar:8.1.2'
+    // The built-in browser runs GeckoView, the same engine as Firefox, so it can
+    // run real WebExtensions. arm64-v8a only: the 32-bit build would need a
+    // second ~94 MB engine and 32-bit phones keep the rest of the app without
+    // the browser. BrowserActivity checks the ABI before loading it.
+    implementation 'org.mozilla.geckoview:geckoview-arm64-v8a:162.0.20261218144139'
     implementation("com.google.android.material:material:1.12.0")
     implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.2.0'
     implementation("com.google.guava:guava:33.7.2-android")

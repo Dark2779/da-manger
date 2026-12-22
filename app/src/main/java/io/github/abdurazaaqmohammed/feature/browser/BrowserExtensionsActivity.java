@@ -238,7 +238,7 @@ public final class BrowserExtensionsActivity extends BaseActivity {
     /** Asks the user before an extension gets its permissions. */
     private final class Prompts implements WebExtensionController.PromptDelegate {
         @Override
-        public GeckoResult<AllowOrDeny> onInstallPromptRequest(@NonNull WebExtension extension,
+        public GeckoResult<WebExtension.PermissionPromptResponse> onInstallPromptRequest(@NonNull WebExtension extension,
                                                                @Nullable String[] permissions,
                                                                @Nullable String[] origins,
                                                                @Nullable String[] dataCollectionPermissions) {
@@ -251,15 +251,18 @@ public final class BrowserExtensionsActivity extends BaseActivity {
                 message.append(getString(R.string.browser_extension_sites)).append('\n');
                 for (String origin : origins) message.append("• ").append(origin).append('\n');
             }
-            GeckoResult<AllowOrDeny> answer = new GeckoResult<>();
+            GeckoResult<WebExtension.PermissionPromptResponse> answer = new GeckoResult<>();
             String name = extension.metaData != null ? extension.metaData.name : null;
             runOnUiThread(() -> new android.app.AlertDialog.Builder(BrowserExtensionsActivity.this)
                     .setTitle(name == null ? getString(R.string.browser_extension_install_title) : name)
                     .setMessage(message.length() == 0
                             ? getString(R.string.browser_extension_no_permissions) : message.toString())
-                    .setPositiveButton(android.R.string.ok, (dialog, which) -> answer.complete(AllowOrDeny.ALLOW))
-                    .setNegativeButton(android.R.string.cancel, (dialog, which) -> answer.complete(AllowOrDeny.DENY))
-                    .setOnCancelListener(dialog -> answer.complete(AllowOrDeny.DENY))
+                    .setPositiveButton(android.R.string.ok, (dialog, which) ->
+                            answer.complete(new WebExtension.PermissionPromptResponse(true, true, true)))
+                    .setNegativeButton(android.R.string.cancel, (dialog, which) ->
+                            answer.complete(new WebExtension.PermissionPromptResponse(false, false, false)))
+                    .setOnCancelListener(dialog ->
+                            answer.complete(new WebExtension.PermissionPromptResponse(false, false, false)))
                     .show());
             return answer;
         }

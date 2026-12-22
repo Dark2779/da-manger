@@ -70,7 +70,7 @@ public final class BrowserDownloads {
             String destination = null;
             long written = 0L;
             boolean complete = false;
-            try (InputStream in = response.getBody()) {
+            try (InputStream in = response.body) {
                 if (in == null) throw new IllegalStateException("empty body");
                 OutputStream out;
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !BrowserPrefs.downloadTree(app).isEmpty()) {
@@ -142,7 +142,7 @@ public final class BrowserDownloads {
 
     private static String header(WebResponse response, String name) {
         try {
-            if (response.getHeaders() != null) return response.getHeaders().get(name);
+            if (response.headers != null) return response.headers.get(name);
         } catch (Throwable ignored) {
         }
         return null;
@@ -162,7 +162,7 @@ public final class BrowserDownloads {
         }
         String name = fromDisposition;
         if (name == null || name.isEmpty()) {
-            String path = response.getUri();
+            String path = response.uri;
             try {
                 Uri uri = Uri.parse(path);
                 name = uri.getLastPathSegment();

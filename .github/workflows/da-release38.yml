@@ -1,0 +1,36 @@
+# DA Manger build 38: hand the built APK out as a release asset.
+#
+# The APK is larger than GitHub accepts in a repository file and larger than the
+# project's storage bucket accepts per object, but release assets are neither.
+# This job only assembles the parts already on the apk-bridge branch and attaches
+# the result to a release, so nothing is rebuilt and no signing key is involved.
+name: DA Manger release 38 asset
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Assemble the APK and attach it to a release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          base="https://raw.githubusercontent.com/Dark2779/da-manger/apk-bridge"
+          for n in 00 01 02 03; do
+            curl -fsSL "$base/DA-Manger-1.0.1-vc38.apk.part$n" -o "/tmp/p$n"
+            ls -l "/tmp/p$n"
+          done
+          cat /tmp/p00 /tmp/p01 /tmp/p02 /tmp/p03 > /tmp/DA-Manger-1.0.1-vc38.apk
+          ls -l /tmp/DA-Manger-1.0.1-vc38.apk
+          sha256sum /tmp/DA-Manger-1.0.1-vc38.apk
+          test "$(stat -c %s /tmp/DA-Manger-1.0.1-vc38.apk)" = "135988061"
+          gh release create v1.0.1-vc38 /tmp/DA-Manger-1.0.1-vc38.apk \
+            --repo Dark2779/da-manger \
+            --title "DA Manger 1.0.1 (build 38) - built-in browser" \
+            --notes "Test build: adds the built-in browser. Not published as an in-app update."

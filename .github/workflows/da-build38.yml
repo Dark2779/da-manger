@@ -1,0 +1,51 @@
+# DA Manger build 38: the GeckoView browser.
+#
+# The build itself lives in the driver script so it can be fixed without editing
+# this file: https://lywkdnkmsbsiqfcbwotd.supabase.co/storage/v1/object/public/app-updates/damanger-fork/build38/run.sh
+# mode=build applies build38/overlay.tar.gz over main, commits it, builds the
+# signed release and puts the APK and source archive on apk-bridge. It does NOT
+# touch DA-Manger.apk or update.json, so nobody is offered anything.
+name: DA Manger build 38
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "build or publish"
+        required: true
+        default: build
+
+permissions:
+  contents: write
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Fetch the driver script
+        run: |
+          # The bucket is fronted by a CDN that keeps serving the previous copy of a
+          # replaced file for about a minute, so the query string forces a fresh read.
+          curl -fsSL "https://lywkdnkmsbsiqfcbwotd.supabase.co/storage/v1/object/public/app-updates/damanger-fork/build38/run.sh?v=$(date +%s)" -o /tmp/da-build38.sh
+          sha256sum /tmp/da-build38.sh
+
+      - name: Build or publish
+        env:
+          MODE: ${{ inputs.mode }}
+          RELEASE_KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_B64 }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: bash /tmp/da-build38.sh

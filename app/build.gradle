@@ -12,7 +12,13 @@ def mpR8Optimize = providers.gradleProperty('mp.r8Optimize')
         .getOrElse(false)
 
 android {
-    compileSdk 37
+    // GeckoView 162 is built against Android 37.2, so the app compiles against the
+    // same minor API level; nothing else here needs it and targetSdk stays 37.
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
     lint {
         // Release lintVital runs ~2.5m across library dependencies; keep regular APK builds fast.
         checkReleaseBuilds = false
